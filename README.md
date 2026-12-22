@@ -4,6 +4,8 @@
 
 A music composer you play by painting. Drag a brush across the sky, and recorded instruments play the notes. By day it is a field, by dusk a skyline.
 
+**[Play it](https://pleinair.ezcky.dev/)**
+
 - Seven instruments share one canvas: piano, guitar, strings, flute, marimba, chimes and bass. Each has its own colour.
 - Drag along a row to hold a note, or across rows for a run. A bigger brush plays louder.
 - Give each bar a chord, or two. The rows that belong to it light up, so you can see which notes will fit.
