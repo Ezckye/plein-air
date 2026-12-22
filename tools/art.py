@@ -48,6 +48,8 @@ def treeline(b, a, rows, haze, overlap, width=2400, height=170):
                 low = int(h * .74)
                 c, s = cv2.resize(c, (w, low), interpolation=cv2.INTER_AREA), cv2.resize(s, (w, low), interpolation=cv2.INTER_AREA)
                 c, s = np.vstack([np.repeat(c[:1], h - low, 0), c]), np.vstack([np.zeros((h - low, w), np.float32), s])
+            # a far row stands a little higher, but its paint still reaches the ground
+            c, s = np.vstack([c, np.repeat(c[-1:], lift, 0)]), np.vstack([s, np.repeat(s[-1:], lift, 0)])
             x0, x1 = max(0, x), min(width, x + w)
             if x1 > x0:
                 cols, top = slice(x0 - x, x1 - x), height - h - lift
