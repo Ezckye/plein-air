@@ -1,0 +1,8 @@
+numpy
+scipy
+soundfile
+pyloudnorm
+opencv-python
+fonttools
+brotli
+playwright

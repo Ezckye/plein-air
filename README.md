@@ -1,0 +1,67 @@
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/dusk.jpg"><img src=".github/day.jpg" alt="The canvas: strokes of paint across a sky, chords along the horizon, and drums in the field below"></picture>
+
+# Plein Air
+
+A music composer you play by painting. Drag a brush across the sky, and recorded instruments play the notes. By day it is a field, by dusk a skyline.
+
+- Seven instruments share one canvas: piano, guitar, strings, flute, marimba, chimes and bass. Each has its own colour.
+- Drag along a row to hold a note, or across rows for a run. A bigger brush plays louder.
+- Give each bar a chord, or two. The rows that belong to it light up, so you can see which notes will fit.
+- Three drum kits are painted into the field.
+- Any key, ten scales, swing, a mixer, and **Sketch**, which improvises over your chords.
+- Save an MP3, a picture of the painting, or MIDI and WAV for music software. **Copy as a code** turns a tune into text that opens on another device.
+
+## Run it
+
+The site is the `docs` folder, with no build step. It fetches its sounds, so it needs a web server rather than a double-click:
+
+```sh
+python3 -m http.server --directory docs
+```
+
+Then open http://localhost:8000.
+
+## How it works
+
+Everything is in `docs/index.html`, in this order: the page and its styles, scales and chords, the example tunes, the sound engine, the paint, the canvas and its gestures, then the panels, exports and saving.
+
+- **Sound.** Each instrument is one MP3 holding 10 to 16 recorded notes. The nearest one is retuned to the note you painted. Every file starts with a click, which the page finds again after decoding to cancel the delay that MP3 adds. Exports go through the same engine as playback.
+- **Paint.** Strokes are worked out pixel by pixel, with bristle grooves, a thicker rim and light from the upper left, to match the paintings behind them.
+- **Paintings.** Sky, treeline and field are separate layers, so the horizon can sit wherever the drums begin.
+- **Saving.** Tunes stay in the browser that made them. The parts that mention `window.claude` run only when the page is opened as a Claude artifact, where tunes also follow the account.
+
+Known limits:
+
+- A tune is at most 16 bars and always loops as a whole.
+- There is no microphone or MIDI keyboard input.
+
+## Test
+
+```sh
+pip install playwright && playwright install chromium
+python tests/page.py
+```
+
+## Remake the sounds and paintings
+
+`tools/sounds.py` builds `docs/sounds` from the libraries below, `tools/art.py` builds `docs/art` from two finished paintings, and `tools/lettering.py` prints the outlines of the logo. Each explains itself at the top. Install `tools/requirements.txt` first.
+
+## Thanks
+
+The instruments are recordings that their makers placed in the public domain: [VCSL](https://github.com/sgossner/VCSL) and [VSCO 2](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios, the [Spanish classical guitar](https://github.com/freepats/spanish-classical-guitar) by FreePats, [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass) by Karoryfer Samples, and [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums).
+
+MP3 files are made with [LAME](https://lame.sourceforge.net) through [lamejs](https://github.com/zhuker/lamejs). The lettering is [Cormorant](https://github.com/CatharsisFonts/Cormorant). Their notices are in [docs/licenses.txt](docs/licenses.txt).
+
+The example tunes include arrangements of Grieg, Pachelbel, Satie and Beethoven.
+
+## License
+
+Copyright (C) 2026 Ezcky
+
+Plein Air is free software: you can redistribute it and modify it under the terms of the [GNU General Public License, version 3](LICENSE). It comes with no warranty.
+
+The license covers the code. The Plein Air name, its lettering and the paintings, made from Ezcky's own photographs, are not included. All rights to them are reserved. If you distribute a modified version, please give it its own name and artwork.
+
+The sounds are under [CC0](https://creativecommons.org/publicdomain/zero/1.0/), like the recordings they were made from. The MP3 encoder and the typeface have [licenses of their own](docs/licenses.txt).
+
+The sound, pictures and files that you save from Plein Air are yours to use and share.
