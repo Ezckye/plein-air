@@ -160,6 +160,10 @@ def examples_and_exports(browser, url):
     page.click('#hear')
     page.wait_for_function('T.P.on', timeout=60000)
     page.click('#play')
+    odd = page.evaluate("""() => T.TUNES.filter(x => { const t = T.make(x), say = Object.values(x.n).flat().join(' ').split(/[\\s|]+/).filter(w => w && w[0] !== '-').length, end = t.bars * t.beats * 12;
+      return t.notes.length !== say || t.notes.some(n => n.s < 0 || n.s > 24 || n.t + n.l > end) || x.ch.split(' ').length !== t.bars; }).map(x => x.title)""")
+    check('every example keeps all the notes written for it', odd == [], odd)
+    check('the examples use every instrument', page.evaluate('new Set(T.TUNES.flatMap(x => [...Object.keys(x.n), x.set.cs.i])).size === T.PARTS.length'))
     for i in range(page.evaluate('T.TUNES.length')):
         title, sound = page.evaluate('''async i => { const t = T.make(T.TUNES[i]); T.S.title; Object.assign(T.S, t); T.whole(); const b = await T.bounce();
           return [t.title, b.getChannelData(0).some(x => Math.abs(x) > 0.2)]; }''', i)
@@ -210,7 +214,7 @@ def electronic(browser, url):
         if (m[at] === 0 && m[at + 1] >> 4 === 12) out[String.fromCharCode(...m.slice(i + 12, at))] = m[at + 2];
       }
       return out; }''')
-    check('music software gets electronic instruments', programs == {'Electric piano': 4, 'Synth strings': 50, 'Synth lead': 80, 'Glass bells': 98, 'Synth bass': 38,
+    check('music software gets electronic instruments', programs == {'Electric piano': 4, 'Synth strings': 50, 'Synth lead': 80, 'Glass bells': 98, 'Synth bass': 38, 'Digital harp': 88,
                                                                      'Chords': 27, 'Drums': 0}, programs)
     page.click('#sheet .seg button:has-text("Acoustic")')
     check('and back, to the drum kit that was there', page.evaluate("T.S.kit === 'hand' && Object.values(T.S.mix).every(m => !m.e)"), page.evaluate('T.S.kit'))

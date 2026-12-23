@@ -2168,16 +2168,18 @@
           return clean(s);
         }
         const rep = (s, n) => Array(n).fill(s).join('');
+        // `by` says who and with what; `own` marks the ones written here, the rest are arrangements of music in the public domain
         const TUNES = [
           {
             title: 'Open Field',
-            by: 'Made for this canvas',
+            own: 1,
+            by: 'Piano, harp and flute in D major',
             set: { key: 2, scale: 'major', bpm: 92, bars: 8, air: 0.5, kit: 'hand', cs: { i: 'guitar', p: 'roll', x: 0 } },
-            mix: { chords: { v: 0.74 }, strings: { v: 0.66 }, drums: { v: 0.7 }, piano: { v: 0.86 }, chimes: { v: 0.92 } },
+            mix: { chords: { v: 0.74 }, strings: { v: 0.66 }, drums: { v: 0.7 }, piano: { v: 0.86 }, harp: { v: 0.84 }, chimes: { v: 0.92 } },
             ch: '1 5 6 4 1 5 4/5 1',
             n: {
-              piano:
-                'F#5:3 E5 D5:2 A4:2 | C#5:2 E5:2 A4:4 | D5:3 C#5 B4:2 F#5:2! | G5:2 F#5 E5 D5:4 | A4, D5, F#5, D5, A4, D5, F#5, D5, | A4, C#5, E5, C#5, A4, C#5, E5, C#5, | G4, B4, D5, B4, A4, C#5, E5, C#5, | F#4, A4, D5, F#5, A5:4,',
+              piano: 'F#5:3 E5 D5:2 A4:2 | C#5:2 E5:2 A4:4 | D5:3 C#5 B4:2 F#5:2! | G5:2 F#5 E5 D5:4',
+              harp: '-:32 A4 D5 F#5 D5 A4 D5 F#5 D5 | A4 C#5 E5 C#5 A4 C#5 E5 C#5 | G4 B4 D5 B4 A4 C#5 E5 C#5 | F#4 A4 D5 F#5 A5:4',
               flute: '-:28 A5:2, B5:2 | A5:3 B5 A5:2 F#5:2 | E5:2 A5:2 C#6:3! B5 | B5:2 D6:2! C#6:3 A5 | D6:6 -:2',
               strings: 'F#4:8, E4:8, D4:4, F#4:4, G4:8, F#4:8 E4:8 D4:4 E4:4 D4:8',
               chimes: '-:13 E5, A5, C#6, -:14 B5, D6, -:26 A5:2, F#5:2,',
@@ -2192,12 +2194,13 @@
           },
           {
             title: 'Street Lamps',
-            by: 'Made for this canvas, best at dusk',
-            set: { key: 9, scale: 'mpenta', bpm: 82, bars: 4, div: 4, swing: 0.45, air: 0.55, kit: 'volt', cs: { i: 'piano', p: 'held', x: 1 } },
-            mix: { chords: { v: 0.7 }, chimes: { v: 0.94 }, guitar: { v: 0.86 }, drums: { v: 0.62 }, bass: { v: 0.76 } },
+            own: 1,
+            by: 'Vibes, guitar and organ in A minor, best at dusk',
+            set: { key: 9, scale: 'mpenta', bpm: 82, bars: 4, div: 4, swing: 0.45, air: 0.55, kit: 'volt', cs: { i: 'organ', p: 'held', x: 1 } },
+            mix: { chords: { v: 0.46 }, vibes: { v: 0.9 }, guitar: { v: 0.86 }, drums: { v: 0.62 }, bass: { v: 0.76 } },
             ch: '1 4 7 3',
             n: {
-              chimes: '-:4 C5:2 E5:4 -:2 A5:2! G5:2 | A5:3 G5 E5:4 -:2 D5:2, C5:4 | D5:6! -:4 G5:2, E5:2, D5:2, | E5:8 -:2 G4:2, A4:4,',
+              vibes: '-:4 C5:2 E5:4 -:2 A5:2! G5:2 | A5:3 G5 E5:4 -:2 D5:2, C5:4 | D5:6! -:4 G5:2, E5:2, D5:2, | E5:8 -:2 G4:2, A4:4,',
               guitar: '-:6 C4:2, E4:2, -:6 | -:6 D4:2, A4:2, -:6 | -:6 D4:2, G4:2, -:6 | -:6 E4:2, G4:2, -:6',
               bass: 'A2:3! -:3 A2:2, C3:2 -:4 A2:2 | D3:3! -:3 D3:2, A2:2 -:4 D3:2 | G2:3! -:3 G2:2, D3:2 -:2 G2:2 A2:2 | C3:3! -:3 G2:2, C3:4 -:2 G2:2'
             },
@@ -2209,27 +2212,89 @@
             ]
           },
           {
+            title: 'Last Carousel',
+            own: 1,
+            by: 'A jazz waltz for clarinet, trumpet and vibes in A minor',
+            set: { key: 9, scale: 'minor', bpm: 148, beats: 3, bars: 16, swing: 0.55, air: 0.45, kit: 'kit', cs: { i: 'piano', p: 'strum', x: 1 } },
+            mix: { chords: { v: 0.56 }, clarinet: { v: 0.84 }, trumpet: { v: 0.78 }, strings: { v: 0.5 }, vibes: { v: 0.74 }, bass: { v: 0.8 }, drums: { v: 0.6 } },
+            ch: '1 4 7 3 6 2 5M 1 1 4 7 3 6 2 5M 1',
+            n: {
+              clarinet: [
+                'A4 C5 E5:3! D5 | F5:2 D5 C5 A4:2 | G4 B4 D5:3! C5 | E5:2 C5 B4 G4:2 | F4 A4 C5:3 B4 | D5:2! B4 A4 F4:2 | E4 G#4 B4:2 D5:2 | C5:4 -:2',
+                '-:72 C5:6, | F4:6, | G#4:6, | E4:6,'
+              ],
+              trumpet:
+                '-:48 E5:3! D5 C5 B4 | A4:2 D5:2 F5:2! | D5:3! C5 B4 A4 | G4:2 C5:2 E5:2 | C5 B4 A4:2 C5:2 | B4 A4 F4:2 D5:2! | B4:2 G#4 B4 E5:2! | A4:6',
+              vibes: '-:42 E5, A5, C5, E5, A5:2, | -:42 E5, C5, B4, E5, A5:2',
+              strings: '-:48 C4:6, | F4:6, | F4:6, | E4:6, | E4:6, | D4:6, | D4:6, | C4:6,',
+              bass: [
+                'A2:2! C3:2 E3:2 | D3:2! C3:2 A2:2 | G2:2! B2:2 D3:2 | C3:2! B2:2 G2:2 | F2:2! A2:2 C3:2 | B2:2! A2:2 F2:2 | E2:2! G#2:2 B2:2 | A2:2! E2:2 G2:2',
+                '-:48 A2:2! C3:2 E3:2 | D3:2! A2:2 F2:2 | G2:2! A2:2 B2:2 | C3:2! G2:2 E2:2 | F2:2! G2:2 A2:2 | B2:2! F2:2 A2:2 | E2:2! G#2:2 B2:2 | A2:6!'
+              ]
+            },
+            d: [
+              rep('x.....x....o', 8),
+              rep('.....o......', 3) + '.....o...o.x' + rep('...o.o......', 3) + '...o.x......',
+              rep('..x.....x...', 8),
+              rep('x.xoo.x.xoo.', 7) + 'x.xoo.X.....'
+            ]
+          },
+          {
+            title: 'Night Market',
+            own: 1,
+            by: 'Marimba, trumpet and Latin drums in G Dorian',
+            set: { key: 7, scale: 'dorian', bpm: 104, bars: 8, div: 4, air: 0.3, kit: 'latin', cs: { i: 'piano', p: 'strum', x: 1 } },
+            mix: { chords: { v: 0.36 }, marimba: { v: 0.7 }, trumpet: { v: 0.84 }, vibes: { v: 0.78 }, bass: { v: 0.84 }, drums: { v: 0.72 } },
+            ch: '1 4 1 4 3 4 1 1',
+            n: {
+              marimba:
+                rep('G4:2 Bb4, D5:2 Bb4, G4:2 Bb4:2 D5, F5:2 D5:3 | G4:2 Bb4, E5:2 C5, G4:2 C5:2 E5, G5:2 E5:3 | ', 2) +
+                'F4:2 Bb4, D5:2 Bb4, F4:2 Bb4:2 D5, F5:2 D5:3 | G4:2 Bb4, E5:2 C5, G4:2 C5:2 E5, G5:2 E5:3 | ' +
+                'G4:2 Bb4, D5:2 Bb4, G4:2 Bb4:2 D5, F5:2 D5:3 | G4:2! Bb4 D5:2 G5! -:10',
+              trumpet:
+                '-:32 D5:3! C5 Bb4:2 G4:2 -:2 Bb4:2 C5:4 | E5:3 D5 C5:2 Bb4:2 G4:6 -:2 | F5:3! D5 Bb4:2 D5:2 F5:4 G5:4! | E5:6 C5:2 G4:4 Bb4:4 | D5:3 C5 Bb4:2 G4:2 D5:3 C5 Bb4:2 G4:2 | G4:4! -:12',
+              vibes: 'D5:3 F5:3 D5:2 C5:4 Bb4:4 | E5:3 G5:3 E5:2 D5:4 C5:4 | -:84 G5:4! F5:2 D5:2 C5:4',
+              bass:
+                rep('G2:3! -:3 D3:2 -:4 F2:4 | C3:3! -:3 G2:2 -:4 Bb2:4 | ', 2) +
+                'Bb2:3! -:3 F2:2 -:4 A2:4 | C3:3! -:3 G2:2 -:4 Bb2:4 | G2:3! -:3 D3:2 -:4 F2:4 | G2:2! -:4 G2:2! -:4 D2:2 F2:2'
+            },
+            d: [rep('......x.......xx', 8), rep('....x.......o...', 7) + '....x...x.x.xoxx', rep('x.o.x.o.x.o.x.o.', 8), '................................' + rep('x...x...x...x.o.', 5) + 'x.....x.........']
+          },
+          {
+            title: 'Rain on the Window',
+            own: 1,
+            by: 'Guitar, organ and lo-fi drums in E♭ major',
+            set: { key: 3, scale: 'major', bpm: 76, bars: 8, div: 4, swing: 0.35, air: 0.5, kit: 'dust', cs: { i: 'organ', p: 'held', x: 1 } },
+            mix: { chords: { v: 0.5 }, guitar: { v: 0.94 }, chimes: { v: 0.7 }, bass: { v: 0.8 }, drums: { v: 0.72 } },
+            ch: '4 3 2 1 4 3 2 5',
+            n: {
+              guitar:
+                '-:2 C5:2 Eb5:2 G5:4! F5:2 Eb5:4 | D5:6 Bb4:2 -:4 D5:2 F5:2 | Eb5:4 C5:2 Ab4:4 C5:2 Eb5:4 | D5:2 Bb4:6 -:8 | -:2 C5:2 Eb5:2 G5:4! Bb5:2 G5:4 | F5:4 D5:4 Bb4:4 F5:4 | Eb5:2 F5:2 Ab5:4! G5:2 F5:2 C5:4 | D5:6 F5:2 Bb4:8',
+              chimes: '-:56 Bb5:2, Eb6:2, D6:4, | -:56 Bb5:2, D6:2, F5:4,',
+              bass: 'Ab2:6! -:2 Eb3:4 Ab2:4 | G2:6! -:2 D3:4 G2:4 | F2:6! -:2 C3:4 F2:4 | Eb2:6! -:2 Bb2:4 G2:4 | Ab2:6! -:2 Eb3:4 Ab2:4 | G2:6! -:2 D3:4 G2:4 | F2:6! -:2 C3:4 F2:4 | Bb2:6! -:2 F2:4 Bb2:4'
+            },
+            d: [rep('x.....x...x.....', 7) + 'x.....x...x..x..', rep('....x.......x..o', 8), rep('x.o.x.oox.o.x.o.', 8), rep('................................................' + '..............o.', 2)]
+          },
+          {
             title: 'Morning Mood',
-            by: 'Edvard Grieg, 1875, arranged',
+            by: 'Edvard Grieg, 1875. Flute, clarinet and harp in E major',
             set: { key: 4, scale: 'major', bpm: 168, beats: 6, bars: 8, air: 0.6, kit: 'hand', cs: { i: 'strings', p: 'held', x: 0 } },
-            mix: { chords: { v: 0.6 }, flute: { v: 0.94 }, piano: { v: 0.7 }, chimes: { v: 0.9 } },
+            mix: { chords: { v: 0.6 }, flute: { v: 0.94 }, clarinet: { v: 0.76 }, harp: { v: 0.8 }, chimes: { v: 0.8 } },
             ch: '1 1 6 1 6 4 6 1',
             n: {
-              flute:
-                'B5:2 G#5:2 F#5:2 E5:2 F#5:2 G#5:2 | B5:2 G#5:2 F#5:2 E5:2 F#5 G#5 F#5 G#5 | B5:2! G#5:2 B5:2 C#6:2! G#5:2 C#6:2 | B5:2 G#5:2 F#5:2 E5:6',
-              piano:
+              flute: 'B5:2 G#5:2 F#5:2 E5:2 F#5:2 G#5:2 | B5:2 G#5:2 F#5:2 E5:2 F#5 G#5 F#5 G#5 | B5:2! G#5:2 B5:2 C#6:2! G#5:2 C#6:2 | B5:2 G#5:2 F#5:2 E5:6',
+              clarinet:
                 '-:48 B5:2 G#5:2 F#5:2 E5:2 F#5:2 G#5:2 | B5:2 G#5:2 F#5:2 E5:2 F#5 G#5 F#5 G#5 | B5:2! G#5:2 B5:2 C#6:2! G#5:2 C#6:2 | B5:2 G#5:2 F#5:2 E5:6',
-              guitar: '-:48 E4:6, G#4:6, | E4:6, A4:6, | E4:6, G#4:6, | E4:6, B4:6,',
-              chimes: '-:36 -:6 E5:2, G#5:2, B5:2, -:36 -:6 E5:2, B5:2, E6:2,',
+              harp: '-:42 E5:2, G#5:2, B5:2, | E4:2 G#4:2, B4:2, E5:2, B4:2, G#4:2, | E4:2 A4:2, C#5:2, E5:2, C#5:2, A4:2, | E4:2 G#4:2, C#5:2, E5:2, C#5:2, G#4:2, | E4:2 G#4:2, B4:2, E5:2, B5:2, E6:2,',
               bass: 'E2:12, E2:12, C#3:12, E2:12, C#3:12 A2:12 C#3:12 E2:12'
             },
             d: ['', '', '', '']
           },
           {
             title: 'Canon in D',
-            by: 'Johann Pachelbel, about 1690, arranged',
-            set: { key: 2, scale: 'major', bpm: 78, bars: 8, air: 0.5, kit: 'hand', cs: { i: 'guitar', p: 'roll', x: 0 } },
-            mix: { chords: { v: 0.7 }, strings: { v: 0.82 }, flute: { v: 0.86 } },
+            by: 'Johann Pachelbel, about 1690. Strings, flute and harp in D major',
+            set: { key: 2, scale: 'major', bpm: 78, bars: 8, air: 0.5, kit: 'hand', cs: { i: 'harp', p: 'roll', x: 0 } },
+            mix: { chords: { v: 0.8 }, strings: { v: 0.82 }, flute: { v: 0.86 } },
             ch: '1/5 6/3 4/1 4/5 1/5 6/3 4/1 4/5',
             n: {
               strings: [
@@ -2242,35 +2307,133 @@
           },
           {
             title: 'Gymnopédie No. 1',
-            by: 'Erik Satie, 1888, arranged',
+            by: 'Erik Satie, 1888. Clarinet and piano in D major',
             set: { key: 2, scale: 'major', bpm: 76, beats: 3, bars: 8, air: 0.7, kit: 'hand', cs: { i: 'piano', p: 'stride', x: 1 } },
-            mix: { guitar: { v: 0.8, o: -1 }, chords: { m: 1 }, piano: { v: 0.88 } },
+            mix: { piano: { v: 0.72, o: -1 }, chords: { m: 1 }, clarinet: { v: 0.8 } },
             ch: '4 1 4 1 4 1 4 1',
             n: {
-              piano: '-:2 F#5:2 A5:2 | G5:2 F#5:2 C#5:2 | B4:2 C#5:2 D5:2 | A4:6 | F#4:24,',
-              guitar: [rep('-:2 B3:4, | -:2 A3:4, | ', 4), rep('-:2 D4:4, | -:2 C#4:4, | ', 4), rep('-:2 F#4:4, | -:2 F#4:4, | ', 4)],
+              clarinet: '-:2 F#5:2 A5:2 | G5:2 F#5:2 C#5:2 | B4:2 C#5:2 D5:2 | A4:6 | F#4:24,',
+              piano: [rep('-:2 B3:4, | -:2 A3:4, | ', 4), rep('-:2 D4:4, | -:2 C#4:4, | ', 4), rep('-:2 F#4:4, | -:2 F#4:4, | ', 4)],
               bass: rep('G2:6 | D2:6 | ', 4)
             },
             d: ['', '', '', '']
           },
           {
             title: 'Ode to Joy',
-            by: 'Ludwig van Beethoven, 1824, arranged',
-            set: { key: 2, scale: 'major', bpm: 112, bars: 8, air: 0.4, kit: 'kit', cs: { i: 'piano', p: 'stride', x: 0 } },
-            mix: { chords: { v: 0.55 }, drums: { v: 0.6 } },
+            by: 'Ludwig van Beethoven, 1824. Strings, trumpet and organ in D major',
+            set: { key: 2, scale: 'major', bpm: 112, bars: 8, air: 0.45, kit: 'march', cs: { i: 'organ', p: 'held', x: 0 } },
+            mix: { chords: { v: 0.5 }, trumpet: { v: 0.86 }, drums: { v: 0.6 } },
             ch: '1 5 1 5 1 5 1 5/1',
             n: {
-              strings:
-                'F#5:2 F#5:2 G5:2 A5:2 | A5:2 G5:2 F#5:2 E5:2 | D5:2 D5:2 E5:2 F#5:2 | F#5:3! E5 E5:4 | F#5:2 F#5:2 G5:2 A5:2! | A5:2 G5:2 F#5:2 E5:2 | D5:2 D5:2 E5:2 F#5:2 | E5:3! D5 D5:4',
-              flute: '-:32 D5:2, D5:2, E5:2, F#5:2, | F#5:2, E5:2, D5:2, C#5:2, | A4:2, A4:2, C#5:2, D5:2, | C#5:3, A4, F#4:4,',
+              strings: [
+                'F#5:2 F#5:2 G5:2 A5:2 | A5:2 G5:2 F#5:2 E5:2 | D5:2 D5:2 E5:2 F#5:2 | F#5:3! E5 E5:4 | D5:2, D5:2, E5:2, F#5:2, | F#5:2, E5:2, D5:2, C#5:2, | A4:2, A4:2, C#5:2, D5:2, | C#5:3, A4, F#4:4,'
+              ],
+              trumpet: '-:32 F#5:2 F#5:2 G5:2 A5:2! | A5:2 G5:2 F#5:2 E5:2 | D5:2 D5:2 E5:2 F#5:2 | E5:3! D5 D5:4',
               bass: 'D3:4 A2:4 | A2:4 E2:4 | D3:4 A2:4 | A2:4 A2:2 A2:2 | D3:4 A2:4 | A2:4 E2:4 | D3:4 A2:4 | A2:4 D2:4'
             },
+            d: [rep('x...x...', 8), '............................x.xx' + rep('o.xoo.xo', 3) + 'o.xoX...', '', '................................X.......................X.......']
+          },
+          {
+            title: 'Jesu, Joy of Man’s Desiring',
+            by: 'Johann Sebastian Bach, 1723. Harp, trumpet and organ in G major',
+            set: { key: 7, scale: 'major', bpm: 72, beats: 3, bars: 16, div: 3, air: 0.6, kit: 'hand', cs: { i: 'organ', p: 'held', x: 0 } },
+            mix: { chords: { v: 0.42 }, harp: { v: 0.9 }, trumpet: { v: 0.7 }, bass: { v: 0.7 } },
+            ch: rep('1/4 1 4/1 5 1/4 1 2/5 1 ', 2).trim(),
+            n: {
+              harp: rep(
+                '- G4 A4 B4 D5 C5 C5 E5 D5 | D5 G5 F#5 G5 D5 B4 G4 A4 B4 | C5 D5 E5 D5 C5 B4 A4 B4 G4 | F#4 G4 A4 D4 F#4 A4 C5 B4 A4 | B4 G4 A4 B4 D5 C5 C5 E5 D5 | D5 G5 F#5 G5 D5 B4 G4 A4 B4 | E4 D5 C5 B4 A4 G4 D4 G4 F#4 | G4 B4 D5 G5:3 -:3 | ',
+                2
+              ),
+              trumpet: '-:72 B4:6 C5:3 | D5:6 D5:3 | C5:6 B4:3 | A4:9 | B4:6 C5:3 | D5:6 D5:3 | C5:3 B4:3 A4:3 | G4:9',
+              bass: rep('G2:3 B2:3 C3:3 | B2:3 G2:3 E2:3 | C2:3 D2:3 E2:3 | D2:6 F#2:3 | G2:3 B2:3 C3:3 | B2:3 G2:3 E2:3 | C2:3 D2:3 D2:3 | G2:9 | ', 2)
+            },
+            d: ['', '', '', '']
+          },
+          {
+            title: 'Greensleeves',
+            by: 'Traditional, about 1580. Harp and flute in E minor',
+            set: { key: 4, scale: 'minor', bpm: 138, beats: 3, bars: 32, air: 0.6, kit: 'hand', cs: { i: 'harp', p: 'roll', x: 0 } },
+            mix: { chords: { v: 0.6 }, harp: { v: 0.94 }, flute: { v: 0.9 }, strings: { v: 0.5 }, bass: { v: 0.7 } },
+            ch: '1 3 7 7 1 6 5M 5M 1 3 7 7 6 5M 1 1 3 3 7 7 1 6 5M 5M 3 3 7 7 6 5M 1 1',
+            n: {
+              harp: 'G5:4 A5:2 | B5:3 C#6 B5:2 | A5:4 F#5:2 | D5:3 E5 F#5:2 | G5:4 E5:2 | E5:3 D#5 E5:2 | F#5:4 D#5:2 | B4:4 E5:2 | G5:4 A5:2 | B5:3 C#6 B5:2 | A5:4 F#5:2 | D5:3 E5 F#5:2 | G5:3 F#5 E5:2 | D#5:3 C#5 D#5:2 | E5:6 | E5:6 | -:94 E5:2',
+              flute:
+                '-:96 D6:6! | D6:3 C#6 B5:2 | A5:4 F#5:2 | D5:3 E5 F#5:2 | G5:4 E5:2 | E5:3 D#5 E5:2 | F#5:4 D#5:2 | B4:6 | D6:6! | D6:3 C#6 B5:2 | A5:4 F#5:2 | D5:3 E5 F#5:2 | G5:3 F#5 E5:2 | D#5:3 C#5 D#5:2 | E5:6 | E5:4 -:2',
+              strings: '-:96 G4:12, | F#4:12, | G4:12, | F#4:12, | G4:12, | F#4:12, | E4:6, | F#4:6, | G4:12,',
+              bass: 'E2:6 G2:6 D3:6 D3:6 E2:6 C3:6 B2:6 B2:6 E2:6 G2:6 D3:6 D3:6 C3:6 B2:6 E2:6 E2:6 G2:6 G2:6 D3:6 D3:6 E2:6 C3:6 B2:6 B2:6 G2:6 G2:6 D3:6 D3:6 C3:6 B2:6 E2:6 E2:6'
+            },
+            d: ['', '', '', '']
+          },
+          {
+            title: 'Dance of the Sugar Plum Fairy',
+            by: 'After Pyotr Ilyich Tchaikovsky, 1892. Chimes and clarinet in E minor',
+            set: { key: 4, scale: 'minor', bpm: 66, bars: 8, div: 4, air: 0.5, kit: 'hand', cs: { i: 'harp', p: 'held', x: 0 } },
+            mix: { chords: { m: 1 }, chimes: { v: 1 }, harp: { v: 0.62, o: -1 }, clarinet: { v: 0.72, o: -1 }, bass: { v: 0.6 }, drums: { v: 0.5 } },
+            ch: '1 1 1/7 4M/5M 1/7 4M/5M 1/5M 1',
+            n: {
+              chimes:
+                '-:32 ' +
+                rep('-:2 G5 E5 G5:2 F#5:2 D#5:2 E5:2 D5 D5 D5:2 | C#5 C#5 C#5:2 C5 C5 C5:2 B4 E5 C5 E5 B4:2 -:2 | ', 2) +
+                'E5 G5 B5 E6 B5 G5 E5:2 D#5 F#5 A5 B5 A5 F#5 D#5:2 | E5:2 B4:2 G4:2 B4:2 E5:2! -:6',
+              harp:
+                rep('E3:2 B3:2, G3:2, B3:2, ', 4) +
+                rep('E3:2 B3:2, G3:2, B3:2, F#3:2 B3:2, D4:2, B3:2, | A3:2 C#4:2, A3:2 C4:2, F#3:2 B3:2, D#4:2, -:2 | ', 2) +
+                'E3:2 B3:2, G3:2, B3:2, F#3:2 B3:2, D#4:2, B3:2, | E3:2 B3:2, G3:2, B3:2, E3:2! -:6',
+              clarinet: '-:64 E4:8 D4:8 | C#4:4 C4:4 B3:6! -:2 | G3:4, B3:4, A3:4, F#3:4, | G3:8, E3:2! -:6',
+              bass: rep('E2:2 -:6 ', 4) + rep('E2:2 -:6 D3:2 -:6 | C#3:2 -:2 C3:2 -:2 B2:2 -:6 | ', 2) + 'E2:2 -:6 B2:2 -:6 | E2:2 -:6 E2:2! -:6'
+            },
+            d: ['', '', '', '.'.repeat(32) + 'o' + '.'.repeat(31) + 'o' + '.'.repeat(31) + 'o' + '.'.repeat(31)]
+          },
+          {
+            title: 'In the Hall of the Mountain King',
+            by: 'Edvard Grieg, 1875. Clarinet, trumpet and marching drums in B minor',
+            set: { key: 11, scale: 'minor', bpm: 126, bars: 8, air: 0.3, kit: 'march', cs: { i: 'strings', p: 'held', x: 0 } },
+            mix: { chords: { m: 1 }, clarinet: { v: 0.8 }, trumpet: { v: 0.84 }, strings: { v: 0.7 }, bass: { v: 0.84 }, drums: { v: 0.62 } },
+            ch: '1 1 1 3 1 1 1 3',
+            n: {
+              clarinet: 'B3 C#4 D4 E4 F#4 D4 F#4:2 | F4 C#4 F4:2 E4 C4 E4:2 | B3 C#4 D4 E4 F#4 D4 F#4 B4 | A4 F#4 D4 F#4 A4:3! -',
+              trumpet: '-:32 B4! C#5 D5 E5 F#5 D5 F#5:2! | F5 C#5 F5:2! E5 C5 E5:2! | B4! C#5 D5 E5 F#5 D5 F#5 B5! | A5 F#5 D5 F#5 A5:3! -',
+              strings: '-:32 B3, C#4, D4, E4, F#4, D4, F#4:2, | F4, C#4, F4:2, E4, C4, E4:2, | B3, C#4, D4, E4, F#4, D4, F#4, B4, | A4, F#4, D4, F#4, A4:3 -',
+              bass: rep(rep('B1:1 - F#2:1 - ', 6) + rep('D2:1 - A2:1 - ', 2), 2)
+            },
             d: [
-              'x...x...x...x...x...x...x...x...x...x...x...x...x...x...x...x...',
-              '',
-              'o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.xoxoxoxoxoxoxoxoxoxoxoxoxoxoxo..',
-              '................................X...............................'
+              rep('o.......', 4) + rep('X...x...', 4),
+              '............................o.xx' + rep('o.xoo.xo', 3) + 'o.xox.xX',
+              rep('..o...o.', 4) + rep('..x...x.', 4),
+              '................................X...............x.......x.......'
             ]
+          },
+          {
+            title: 'When the Saints Go Marching In',
+            by: 'Traditional. Trumpet and clarinet, swinging in F major',
+            set: { key: 5, scale: 'major', bpm: 184, bars: 16, swing: 0.6, air: 0.25, kit: 'kit', cs: { i: 'piano', p: 'strum', x: 0 } },
+            mix: { chords: { v: 0.5 }, trumpet: { v: 0.94 }, clarinet: { v: 0.62 }, bass: { v: 0.84 }, drums: { v: 0.62 } },
+            ch: '1 1 1 1 1 1 5 5 1 1 4 4 1 5 1 1',
+            n: {
+              trumpet:
+                'C5:8! | -:2 F4:2 A4:2 Bb4:2 | C5:8! | -:2 F4:2 A4:2 Bb4:2 | C5:4! A4:4 | F4:4 A4:4 | G4:8 | -:2 A4:2 A4:2 G4:2 | F4:6 F4:2 | A4:4 C5:4! | C5:2 Bb4:6 | -:4 A4:2 Bb4:2 | C5:4! A4:4 | F4:4 G4:4 | F4:6 -:2 | -:2 F4:2 A4:2 Bb4:2',
+              clarinet:
+                '-:2 A5 G5 F5 D5 C5:2 | -:8 | -:2 C5 D5 F5 G5 A5:2 | -:8 | F5:2 E5 D5 C5:4 | -:2 C5 D5 F5:2 A5:2 | Bb5:2 G5 E5 C5:4 | -:4 E5 F5 G5:2 | A5:3 G5 F5:4 | C6:2! A5 G5 F5:2 Eb5:2 | D5:2 F5 G5 Bb5:4 | Bb5 A5 G5 F5 D5:4 | C6:3! A5 F5:4 | D6:2! Bb5 G5 E5:4 | F5:2 C5 D5 F5:4 | -:8',
+              bass:
+                rep('F2:2! A2:2 C3:2! A2:2 | F2:2! G2:2 A2:2! C3:2 | ', 3) +
+                'C3:2! G2:2 E3:2! C3:2 | C3:2! Bb2:2 A2:2! G2:2 | F2:2! A2:2 C3:2! A2:2 | F3:2! Eb3:2 C3:2! A2:2 | Bb2:2! D3:2 F3:2! D3:2 | Bb2:2! D3:2 Bb2:2! G2:2 | F2:2! A2:2 C3:2! A2:2 | C3:2! D3:2 E3:2! C3:2 | F2:2! C3:2 A2:2! C3:2 | F2:2! G2:2 A2:2! C3:2'
+            },
+            d: [rep('x...x...', 16), rep('..x...x.', 15) + '..x.o.xX', rep('..x...x.', 16), 'X.xox.xo' + rep('x.xox.xo', 7) + 'X.xox.xo' + rep('x.xox.xo', 7)]
+          },
+          {
+            title: 'Carol of the Bells',
+            by: 'Mykola Leontovych, 1916. Chimes, vibes and strings in G minor',
+            set: { key: 7, scale: 'minor', bpm: 168, beats: 3, bars: 16, air: 0.65, kit: 'march', cs: { i: 'organ', p: 'held', x: 0 } },
+            mix: { chords: { m: 1 }, chimes: { v: 1 }, vibes: { v: 0.84 }, strings: { v: 0.72 }, harp: { v: 0.7 }, bass: { v: 0.76 }, drums: { v: 0.5 } },
+            ch: '1 1 1 1 1 7 6 5 1 7 6 5 1 7 6 5',
+            n: {
+              chimes: rep('Bb4:2! A4 Bb4 G4:2 | ', 16),
+              vibes: '-:48 ' + rep('D5:2 C5 D5 Bb4:2 | ', 8),
+              strings: '-:24 ' + rep('G4:6 | F4:6 | Eb4:6 | D4:6 | ', 3),
+              harp: '-:72 ' + rep('G4, A4, Bb4, C5, D5:2, | ', 4),
+              bass: '-:48 ' + rep('G2:6 | F2:6 | Eb2:6 | D2:6 | ', 2)
+            },
+            d: ['.'.repeat(48) + rep('x.....', 8), '', '.'.repeat(48) + rep('..o.o.', 8), '.'.repeat(72) + 'x' + '.'.repeat(23)]
           }
         ];
 
@@ -5424,26 +5587,31 @@
                   )
                 )
               ),
-              el('h3', {}, 'Examples'),
-              el(
-                'div',
-                { class: 'list' },
-                TUNES.map(t =>
-                  el(
-                    'button',
-                    {
-                      class: 'item',
-                      onclick: () => {
-                        closeSheet();
-                        begin2(make(t), true);
-                      }
-                    },
-                    thumb((examples[t.title] ??= make(t))),
-                    el('span', { style: 'flex:1' }, el('span', { class: 'it' }, t.title), el('small', {}, t.by)),
-                    ic('play')
+              ...[
+                ['Made for this canvas', 1],
+                ['Classics, arranged', 0]
+              ].flatMap(([name, own]) => [
+                el('h3', {}, name),
+                el(
+                  'div',
+                  { class: 'list' },
+                  TUNES.filter(t => !!t.own === !!own).map(t =>
+                    el(
+                      'button',
+                      {
+                        class: 'item',
+                        onclick: () => {
+                          closeSheet();
+                          begin2(make(t), true);
+                        }
+                      },
+                      thumb((examples[t.title] ??= make(t))),
+                      el('span', { style: 'flex:1' }, el('span', { class: 'it' }, t.title), el('small', {}, t.by)),
+                      ic('play')
+                    )
                   )
                 )
-              ),
+              ]),
               el(
                 'p',
                 { class: 'note' },
