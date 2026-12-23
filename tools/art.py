@@ -62,6 +62,12 @@ def treeline(b, a, rows, haze, overlap, width=2400, height=170):
                 solid[y0:y0 + len(al), x0:x1] = now[..., 0]
             x += w - int(w * (overlap if k % 2 == 0 else .02))
             k += 1
+    # a gap between two trees must not reach the ground, or the field shows through it above the horizon
+    for paint, filled in zip(out[-8:], solid[-8:]):
+        gap = filled < .9
+        if gap.any():
+            paint[gap] = np.stack([np.interp(np.flatnonzero(gap), np.flatnonzero(~gap), paint[~gap, c]) for c in range(3)], 1)
+            filled[gap] = 1
     return out, solid
 
 
