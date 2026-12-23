@@ -236,6 +236,47 @@ def electronic(browser, url):
     ctx.close()
 
 
+def picture(browser, url):
+    ctx, page = open_page(browser, url, 1440, 900)
+    # sky over a field, with a hill that climbs to the right, drawn on the spot
+    draw = '''async ([name, sky, land, lights]) => { const c = document.createElement('canvas'); c.width = 900; c.height = 600; const g = c.getContext('2d');
+      g.fillStyle = sky; g.fillRect(0, 0, 900, 600); g.fillStyle = land; g.beginPath(); g.moveTo(0, 520); g.lineTo(900, 160); g.lineTo(900, 600); g.lineTo(0, 600); g.fill();
+      g.fillStyle = '#fffbe0'; for (let i = 0; i < lights; i++) { g.beginPath(); g.arc(70 + i * 90, 50 + (i % 3) * 20, 6, 0, 7); g.fill(); }
+      const f = new File([await new Promise(r => c.toBlob(r))], name, { type: 'image/png' }), d = new DataTransfer(); d.items.add(f);
+      window.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })); }'''
+    shown = "t => document.querySelector('#tune span').textContent === t && T.panel?.kind === 'picture'"
+    tune = "() => T.S.notes.filter(n => T.PARTS[n.p].id === 'flute').sort((a, b) => a.t - b.t).map(n => n.s)"
+    fits = 'T.S.notes.length > 20 && T.S.notes.every(n => T.rowsOf().includes(n.s) && n.t + n.l <= T.total()) && T.S.ch.filter(c => c != null).length === T.S.bars'
+    page.evaluate(draw, ['Day_hill.png', '#a9d0ec', '#7fb0d8', 0])
+    page.wait_for_function(shown, arg='Day hill')
+    page.wait_for_function('T.P.on', timeout=60000)
+    up, day = page.evaluate(tune), page.evaluate('T.snap()')
+    check('a dropped picture becomes a tune and plays', page.evaluate(fits), day)
+    check('a hill that climbs is a tune that climbs, on the instrument of its colour', len(up) > 12 and sum(up[-6:]) / 6 - sum(up[:6]) / 6 > 7, up)
+    page.click('#again')
+    check('another take is a different tune, and fits too', page.evaluate(fits) and page.evaluate('T.snap()') != day)
+    page.keyboard.press('Escape')
+    page.click('#undo')
+    check('undo goes back to the first take', page.evaluate('T.snap()') == day)
+    page.evaluate(draw, ['IMG_2041.png', '#0b1233', '#05060f', 9])
+    page.wait_for_function("T.S.title !== 'Day hill' && T.panel?.kind === 'picture'")
+    check('a camera name is not a title', page.evaluate('T.S.title').startswith('Study in '), page.evaluate('T.S.title'))
+    check('a dark picture is in minor, and its stars are chimes', page.evaluate("T.S.scale === 'minor' && T.S.notes.filter(n => T.PARTS[n.p].id === 'chimes').length >= 6"), page.evaluate('T.S.scale'))
+    page.evaluate(draw, ['Day_hill.png', '#a9d0ec', '#7fb0d8', 0])
+    page.wait_for_function(shown, arg='Day hill')
+    check('the same picture gives the same tune', page.evaluate('T.snap()') == day)
+    page.set_input_files('#file', {'name': 'notes.png', 'mimeType': 'image/png', 'buffer': b'not a picture'})
+    page.wait_for_function("document.querySelector('#say').textContent.includes('could not be opened')")
+    check('a broken picture leaves the tune alone', page.evaluate('T.snap()') == day)
+    page.keyboard.press('Escape')
+    page.click('#tune')
+    with page.expect_file_chooser() as chooser:
+        page.click('#frompic')
+    check('the tune menu asks for a picture', not chooser.value.is_multiple())
+    check('no errors, picture', not page.errors, page.errors)
+    ctx.close()
+
+
 # what can be pressed on the opening screen: big enough for a finger, inside the window, and not under anything
 OPENING = '''[...document.querySelectorAll('#title button, #title a')].map(e => {
   const r = e.getBoundingClientRect(), top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
@@ -247,7 +288,7 @@ def every_screen(browser, url):
     for w, h in ((1920, 1080), (1200, 650), (820, 1180), (390, 720), (320, 568), (844, 390), (667, 340)):
         ctx, page = open_page(browser, url, w, h, touch=w < 900)
         seen = page.evaluate(OPENING)
-        check(f'the buttons and the link to ezcky.dev can be pressed at {w} x {h}', seen == [['hear', True], ['blank', True], ['https://ezcky.dev/', True]], seen)
+        check(f'the buttons and the link to ezcky.dev can be pressed at {w} x {h}', seen == [['hear', True], ['blank', True], ['look', True], ['https://ezcky.dev/', True]], seen)
         check(f'the opening words are on the dark ground at {w} x {h}', page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--hz') <= document.querySelector('#title p').offsetTop"))
         page.click('#blank')
         page.wait_for_timeout(300)
@@ -267,8 +308,10 @@ if __name__ == '__main__':
     url = f'http://127.0.0.1:{server.server_port}/index.html'
     with sync_playwright() as p:
         browser = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
-        for part in (by_mouse, by_finger, examples_and_exports, electronic, every_screen):
-            part(browser, url)
+        only = sys.argv[1:]  # name parts to run just those
+        for part in (by_mouse, by_finger, examples_and_exports, electronic, picture, every_screen):
+            if not only or part.__name__ in only:
+                part(browser, url)
         browser.close()
     print(f'{len(failed)} failed' if failed else 'All passed')
     sys.exit(bool(failed))

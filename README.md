@@ -12,6 +12,7 @@ A music composer you play by painting. Drag a brush across the sky, and recorded
 - Give each bar a chord, or two. The rows that belong to it light up, so you can see which notes will fit.
 - Three drum kits are painted into the field.
 - Any key, ten scales, swing, a mixer, and **Sketch**, which improvises over your chords.
+- Give it a picture, and it writes a tune from it: the outline becomes the melody, the colours pick the instruments, and light, warmth and detail set the scale, chords and speed. Use **From a picture**, or drop or paste one anywhere. The picture never leaves your device.
 - Save an MP3, a picture of the painting, or MIDI and WAV for music software. **Copy as a code** turns a tune into text that opens on another device.
 
 ## Run it
@@ -30,6 +31,7 @@ Everything is in `docs/index.html`, in this order: the page and its styles, scal
 
 - **Sound.** Each instrument is one MP3 holding 10 to 16 recorded notes. The nearest one is retuned to the note you painted. Every file starts with a click, which the page finds again after decoding to cancel the delay that MP3 adds. Exports go through the same engine as playback. The electronic versions are files of the same kind, fetched when you first switch one on; until it arrives, the acoustic one keeps playing.
 - **Paint.** Strokes are worked out pixel by pixel, with bristle grooves, a thicker rim and light from the upper left, to match the paintings behind them.
+- **Pictures.** The page shrinks a picture to 160 pixels across and reads it from left to right. The melody follows the strongest continuous outline, chords follow the light in each bar, bright points become chimes, and busy pictures get drums. The first take is always the same for the same picture.
 - **Paintings.** Sky, treeline and field are separate layers, so the horizon can sit wherever the drums begin.
 - **Saving.** Tunes stay in the browser that made them. The parts that mention `window.claude` run only when the page is opened as a Claude artifact, where tunes also follow the account.
 
@@ -44,6 +46,8 @@ Known limits:
 pip install playwright && playwright install chromium
 python tests/page.py
 ```
+
+Add the name of a part, such as `picture`, to run only that one.
 
 ## Remake the sounds and paintings
 

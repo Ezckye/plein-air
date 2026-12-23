@@ -9,7 +9,7 @@
     <title>Plein Air</title>
     <meta
       name="claude:search"
-      content="Plein Air is a music composer you play by painting. Drag brush strokes across an oil-painted sky to write melodies for piano, guitar, strings, flute, marimba, chimes and bass, set chords and drum beats below, and hear recorded instruments play them, or switch any of them to an electronic version. By day it is a field, by dusk a skyline. Saves MP3, MIDI and a picture. Similar to Chrome Music Lab Song Maker, a step sequencer or a piano roll."
+      content="Plein Air is a music composer you play by painting. Drag brush strokes across an oil-painted sky to write melodies for piano, guitar, strings, flute, marimba, chimes and bass, set chords and drum beats below, and hear recorded instruments play them, or switch any of them to an electronic version. By day it is a field, by dusk a skyline. Saves MP3, MIDI and a picture. Similar to Chrome Music Lab Song Maker, a step sequencer or a piano roll. Or give it a picture, and it writes a tune from the outline, colours and light."
     />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta
@@ -408,6 +408,18 @@
         #title a:hover {
           text-decoration-line: underline;
         }
+        #title #look {
+          padding: 0 20px 0 14px;
+        }
+        @media (max-width: 759px) and (max-height: 480px) {
+          #title #look {
+            padding: 0;
+            width: 50px;
+          }
+          #look span {
+            display: none;
+          }
+        }
         @media (max-width: 480px) {
           #title .btn {
             font-size: 16px;
@@ -461,6 +473,7 @@
         <p>Paint notes on the <em>sky</em>, and real instruments play them.</p>
         <div>
           <button class="btn" id="hear"></button><button class="btn quiet" id="blank">Blank canvas</button
+          ><button class="btn quiet" id="look" aria-label="From a picture" title="Make a tune from a picture"></button
           ><a class="it" href="https://ezcky.dev/" target="_blank">ezcky.dev</a>
         </div>
       </section>
@@ -1443,6 +1456,37 @@
         .field input.it {
           font-size: 25px;
           padding-bottom: 4px;
+        }
+        .seen {
+          display: block;
+          margin: 0 auto;
+          max-width: 100%;
+          max-height: 240px;
+          border-radius: 12px;
+        }
+        @media (max-width: 759px) {
+          .seen {
+            max-height: 190px;
+          }
+        }
+        .key i {
+          width: 12px;
+          height: 12px;
+          border-radius: 50%;
+        }
+        .drop #app::after {
+          content: 'Drop a picture to hear it';
+          position: absolute;
+          inset: 10px;
+          z-index: 20;
+          display: grid;
+          place-items: center;
+          border: 3px dashed var(--ink);
+          border-radius: 24px;
+          background: var(--glass);
+          font: italic 600 40px Cormorant, Georgia, serif;
+          text-align: center;
+          pointer-events: none;
         }
         #sheet .note {
           font-size: 14px;
@@ -4888,7 +4932,16 @@
                   },
                   ic('plus'),
                   el('span', {}, el('b', {}, 'New blank canvas'))
-                )
+                ),
+                el(
+                  'button',
+                  { class: 'item a', id: 'frompic', onclick: choose },
+                  ic('pic'),
+                  el('span', {}, el('b', {}, 'From a picture'), el('small', {}, 'Its colours and outlines become a tune'))
+                ),
+                pic && pic.id === store.cur
+                  ? el('button', { class: 'item a', onclick: () => pictureSheet() }, ic('sketch'), el('span', {}, el('b', {}, 'Another take on your picture')))
+                  : null
               ),
               mine.length ? el('h3', {}, 'Your tunes') : null,
               el(
@@ -5190,6 +5243,526 @@
           strip();
           if (!P.on) play(0);
         }
+
+        /* ---------- a tune from a picture: read from left to right, high is high, and colour picks the instrument ---------- */
+        let pic = null; // the picture last brought in: its pixels, the tune made from it, and which take that was
+        const LOOK = 160; // pixels across are enough to read a picture by
+        const lab = (r, g, b) => {
+          const f = v => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+          r = f(r);
+          g = f(g);
+          b = f(b);
+          const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b),
+            m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b),
+            s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+          return [
+            0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+            1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+          ];
+        };
+        const PLAB = PARTS.map(p => lab(...rgb(p.c[0][0])));
+        // How each scale moves: which chords may follow which, how bright each one sounds, and the one that leads home.
+        const MOVES = {
+          major: [{ 1: [4, 5, 6, 3], 2: [5, 4], 3: [6, 4], 4: [5, 1, 2], 5: [1, 6, 4], 6: [4, 2, 5, 3] }, { 4: 0.9, 1: 0.8, 5: 0.7, 3: 0.35, 2: 0.3, 6: 0.15 }, 5],
+          mixo: [{ 1: [7, 4, 5, 6], 4: [1, 7], 5: [4, 7], 6: [7, 4], 7: [4, 1] }, { 4: 0.85, 1: 0.7, 7: 0.6, 5: 0.3, 6: 0.15 }, 7],
+          dorian: [{ 1: [4, 7, 3, 5], 3: [4, 7], 4: [1, 7, 3], 5: [4, 1], 7: [4, 1, 3] }, { 4: 0.85, 3: 0.75, 7: 0.6, 5: 0.3, 1: 0.2 }, 7],
+          minor: [{ 1: [6, 4, 7, 3], 3: [6, 7, 4], 4: [1, 7, 6], 6: [7, 3, 4], 7: [1, 3, 6] }, { 3: 0.9, 7: 0.7, 6: 0.6, 4: 0.3, 1: 0.15 }, 7]
+        };
+        const HUES = ['pink', 'red', 'orange', 'gold', 'green', 'green', 'teal', 'blue', 'blue', 'violet', 'violet', 'pink'];
+        // px holds the picture's pixels, four numbers each. The first take always comes out the same; later ones bend it.
+        function compose(px, W, H, take = 0) {
+          const N = W * H,
+            wild = k => (take ? wob(take, k, 11) - 0.5 : 0),
+            Lt = new Float32Array(N),
+            A = new Float32Array(N),
+            Bb = new Float32Array(N),
+            who = new Uint8Array(N),
+            grad = new Float32Array(N),
+            share = PARTS.map(() => 0);
+          let mL = 0,
+            mA = 0,
+            mB = 0,
+            mC = 0,
+            hx = 0,
+            hy = 0;
+          for (let i = 0; i < N; i++) {
+            const [l, a, b] = lab(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]),
+              c = Math.hypot(a, b);
+            Lt[i] = l;
+            A[i] = a;
+            Bb[i] = b;
+            mL += l / N;
+            mA += a / N;
+            mB += b / N;
+            mC += c / N;
+            hx += a * c;
+            hy += b * c;
+            let best = 9;
+            PLAB.forEach(([pl, pa, pb], p) => {
+              // greys belong to the piano; a pale colour still counts by its hue
+              const f = Math.max(1, 0.11 / c),
+                k = c < 0.022 ? 0 : Math.hypot((l - pl) * 0.4, a * f - pa, b * f - pb);
+              if (k < best) {
+                best = k;
+                who[i] = p;
+              }
+            });
+            share[who[i]] += 1 / N;
+          }
+          let busy = 0;
+          for (let y = 0; y < H; y++)
+            for (let x = 0; x < W; x++) {
+              const i = y * W + x,
+                r = x < W - 1 ? i + 1 : i,
+                d = y < H - 1 ? i + W : i,
+                g = j => Math.abs(Lt[i] - Lt[j]) + Math.hypot(A[i] - A[j], Bb[i] - Bb[j]);
+              grad[i] = g(r) + g(d);
+              busy += grad[i] / N;
+            }
+          busy = clamp((busy - 0.008) / 0.12, 0, 1) ** 0.75;
+          const mean = (f, x0, x1, y0 = 0, y1 = H) => {
+            let s = 0,
+              n = 0;
+            x0 = clamp(Math.floor(x0), 0, W - 1);
+            y0 = clamp(Math.floor(y0), 0, H - 1);
+            x1 = clamp(Math.ceil(x1), x0 + 1, W);
+            y1 = clamp(Math.ceil(y1), y0 + 1, H);
+            for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++, n++) s += f(y * W + x);
+            return s / n;
+          };
+
+          /* the whole picture: key, scale, speed, length, room */
+          const warm = mA * 0.5 + mB,
+            vivid = clamp(mC / 0.13, 0, 1),
+            hue = ((Math.atan2(hy, hx) * 180) / Math.PI + 360) % 360,
+            grey = mC < 0.018,
+            mood = mL + 0.8 * warm + wild(1) * 0.12,
+            scale = mood > 0.6 ? 'major' : mood > 0.53 ? 'mixo' : mood > 0.44 ? 'dorian' : 'minor',
+            neon = mL < 0.45 && mean(i => +(Math.hypot(A[i], Bb[i]) > 0.15 && Lt[i] > 0.4), 0, W) > 0.04,
+            bars = W / H < 1.9 ? 8 : W / H < 3 ? 12 : 16,
+            key = grey ? 0 : ((Math.round(hue / 30) % 12) * 7) % 12,
+            B = 4 * TPB,
+            u = TPB / 2,
+            T = bars * 8,
+            R = rowsOf(scale),
+            base = SCALES[scale][1],
+            bw = W / bars,
+            notes = [],
+            trace = [],
+            hits = [];
+
+          /* chords: each bar takes one as bright as its part of the picture, from those that can follow the last */
+          const [next, shine, lead] = MOVES[scale],
+            glow = Array.from({ length: bars }, (_, b) => mean(i => Lt[i] + 0.8 * (A[i] * 0.5 + Bb[i]), b * bw, (b + 1) * bw)),
+            mid = glow.reduce((a, b) => a + b) / bars,
+            wide = Math.max(0.05, ...glow.map(g => Math.abs(g - mid))),
+            ch = [1];
+          for (let b = 1; b < bars; b++) {
+            const want = 0.5 + (0.42 * (glow[b] - mid)) / wide;
+            let c = 1;
+            if (b === bars - 2) c = lead;
+            else if (b < bars - 1) {
+              let best = 9;
+              for (const k of next[ch[b - 1]]) {
+                const cost =
+                  Math.abs(shine[k] - want) +
+                  (ch[b - 2] === k ? 0.18 : 0) +
+                  (b % 4 === 3 && k === 1 ? 0.5 : 0) +
+                  (b === bars - 3 && k === lead ? 0.6 : 0) +
+                  wild(20 + b * 8 + k) * 0.7;
+                if (cost < best) {
+                  best = cost;
+                  c = k;
+                }
+              }
+            }
+            ch.push(c);
+          }
+          const tones = b => {
+              const set = [0, 2, 4].map(k => base[(ch[b] - 1 + k) % 7]);
+              return R.map((v, i) => (set.includes(v % 12) ? i : -1)).filter(i => i >= 0);
+            },
+            near = (a, i) => a.reduce((m, v) => (Math.abs(v - i) < Math.abs(m - i) ? v : m), a[0]);
+
+          /* the tune: the strongest outline that runs through the picture, found the way a finger would trace it */
+          const sal = new Float32Array(T * H);
+          for (let t = 0; t < T; t++)
+            for (let y = 0; y < H; y++) {
+              const v = mean(i => grad[i] + 0.35 * Math.hypot(Lt[i] - mL, A[i] - mA, Bb[i] - mB), (t * W) / T, ((t + 1) * W) / T, y - 1, y + 2),
+                e = Math.min(y, H - 1 - y) / H;
+              sal[t * H + y] = v * (e < 0.06 ? 0.25 : 1) * (1 + wild(100 + Math.floor((y / H) * 6)) * 1.4);
+            }
+          const cost = new Float32Array(T * H),
+            from = new Int16Array(T * H),
+            reach = Math.max(2, Math.round(H * 0.14));
+          for (let t = 0; t < T; t++)
+            for (let y = 0; y < H; y++) {
+              let best = t ? -1e9 : 0;
+              if (t)
+                for (let j = Math.max(0, y - reach); j <= Math.min(H - 1, y + reach); j++) {
+                  const c = cost[(t - 1) * H + j] - (Math.abs(j - y) / H) * 0.5;
+                  if (c > best) {
+                    best = c;
+                    from[t * H + y] = j;
+                  }
+                }
+              cost[t * H + y] = best + sal[t * H + y];
+            }
+          const line = new Array(T);
+          let y = 0;
+          for (let j = 1; j < H; j++) if (cost[(T - 1) * H + j] > cost[(T - 1) * H + y]) y = j;
+          for (let t = T - 1; t >= 0; t--) {
+            line[t] = y;
+            y = from[t * H + y];
+          }
+          const top = Math.min(...line),
+            low = Math.max(...line),
+            span = Math.max(low - top, H * 0.3),
+            mdl = (top + low) / 2,
+            plain = 1 - Math.min(1, (low - top) / (H * 0.3)), // a level outline still needs a rise and fall
+            under = t => mean(i => Lt[i], ((t - 0.5) * W) / T, ((t + 1.5) * W) / T, line[t] - H * 0.06, line[t] + H * 0.06),
+            shade = line.map((_, t) => under(t)),
+            sMid = shade.reduce((a, b) => a + b) / T,
+            sWide = Math.max(0.06, ...shade.map(s => Math.abs(s - sMid))),
+            high = t => 9 + 8 * ((mdl - line[t]) / span) + (2.2 * (shade[t] - sMid)) / sWide + 3 * plain * Math.sin((Math.PI * (t % 32)) / 32);
+          // Notes begin where the outline turns or the light changes. Places in the bar where that happens often make the rhythm.
+          const turn = line.map((v, t) => (t ? Math.abs(v - line[t - 1]) / span + Math.abs(shade[t] - shade[t - 1]) / sWide : 1)),
+            most = Math.max(0.01, ...turn.slice(1)),
+            often = Array.from({ length: 8 }, (_, k) => turn.reduce((a, v, t) => a + (t % 8 === k ? v / most / bars : 0), 0)),
+            oMax = Math.max(0.01, ...often),
+            METRE = [2, 0.1, 0.5, 0.25, 0.85, 0.1, 0.5, 0.3];
+          // Each pair of bars goes to the colour along the outline there.
+          const singer = Array.from({ length: bars / 2 }, (_, q) => {
+            const vote = PARTS.map(() => 0);
+            for (let t = q * 16; t < q * 16 + 16; t++)
+              for (let x = Math.floor((t * W) / T); x < Math.max(Math.floor((t * W) / T) + 1, ((t + 1) * W) / T); x++)
+                for (let j = Math.max(0, Math.round(line[t] - H * 0.09)); j < Math.min(H, line[t] + H * 0.09); j++) {
+                  const i = j * W + x;
+                  vote[who[i]] += 0.02 + Math.hypot(A[i], Bb[i]);
+                }
+            vote[PI.flute] += vote[PI.bass] / 2; // the bass keeps to the ground, so deep blue goes to the other blue
+            vote[PI.bass] = 0;
+            if (share[PI.chimes] < 0.04) vote[PI.chimes] = 0; // a few stars are lights, not a voice
+            return vote.map((v, p) => v * (1 + wild(200 + p) * 1.6)).reduce((m, v, p, a) => (v > a[m] ? p : m), 0);
+          });
+          let prev = null,
+            before = null;
+          for (let b = 0; b < bars; b++) {
+            const last = b === bars - 1,
+              act = turn.slice(b * 8, b * 8 + 8).reduce((a, v) => a + v / most / 8, 0),
+              n = last ? 2 : b % 4 === 3 ? 3 : clamp(Math.round(2.6 + act * 4 + busy * 2.2 + wild(300 + b) * 1.6), 3, 7),
+              on = METRE.map((m, k) => [m + (0.7 * often[k]) / oMax + (0.6 * turn[b * 8 + k]) / most + wild(320 + k) * 0.7, k])
+                .sort((x, z) => z[0] - x[0] || x[1] - z[1])
+                .slice(0, n)
+                .map(x => x[1])
+                .sort((x, z) => x - z),
+              tn = tones(b),
+              home = R.map((v, i) => (v % 12 === 0 ? i : -1)).filter(i => i >= 0);
+            on.forEach((k, j) => {
+              const t = b * 8 + k,
+                l = (j < on.length - 1 ? on[j + 1] : 8) - k,
+                strong = k % 4 === 0 || l > 2,
+                end = last && j === on.length - 1;
+              let r = clamp(high(t), 2, 14);
+              if (prev != null) r = clamp(r, prev - 4, prev + 4);
+              r = end ? near(home.slice(1), r) : strong ? near(tn, r) : Math.round(r);
+              // the same note twice is a rhythm, three times is a flat line: step the way the light is going
+              if (!end && r === prev && r === before) {
+                const up = r > 12 ? -1 : r < 4 ? 1 : shade[Math.min(T - 1, t + 1)] >= shade[t] ? 1 : -1;
+                r = strong ? near(tn.filter(x => (x - r) * up > 0).concat(tn.filter(x => x !== r)), r + up) : r + up;
+              }
+              r = clamp(r, 0, 14);
+              before = prev;
+              prev = r;
+              const hard = mean(i => grad[i], (t * W) / T, ((t + 1) * W) / T, line[t] - 2, line[t] + 3);
+              notes.push({ p: singer[b >> 1], t: t * u, l: l * u, s: R[r], v: k === 0 ? (hard > 0.18 ? 2 : 1) : hard > 0.3 ? 2 : hard < 0.05 ? 0 : 1 });
+              trace.push([t / T, (line[t] + 0.5) / H, singer[b >> 1], l / T]);
+            });
+          }
+
+          /* the largest other colour sings underneath, as high as it sits in the picture */
+          const other = share
+            .map((s, p) => [s, p])
+            .filter(([s, p]) => s > 0.07 && !singer.includes(p) && p !== PI.bass && p !== PI.chimes)
+            .sort((a, b) => b[0] - a[0])[0]?.[1];
+          if (other != null)
+            for (let b = 0; b < bars; b++) {
+              let n = 0,
+                at = 0;
+              for (let j = 0; j < H; j++)
+                for (let x = Math.floor(b * bw); x < (b + 1) * bw; x++)
+                  if (who[j * W + x] === other) {
+                    n++;
+                    at += j;
+                  }
+              if (n < bw * H * 0.06) continue;
+              const tn = tones(b),
+                r = near(tn, 1 + 8 * (1 - at / n / H));
+              if (other === PI.strings || other === PI.flute) notes.push({ p: other, t: b * B, l: B, s: R[r], v: 0 });
+              else
+                [2, 4, 6].forEach((k, j) =>
+                  notes.push({ p: other, t: b * B + k * u, l: 2 * u, s: R[tn[clamp(tn.indexOf(r) + [0, 1, 2][j], 0, tn.length - 1)]], v: 0 })
+                );
+            }
+
+          /* the ground: the darker the lowest third, the more the bass has to say */
+          for (let b = 0; b < bars; b++) {
+            const dark = 1 - mean(i => Lt[i], b * bw, (b + 1) * bw, H * 0.67),
+              root = R.indexOf(base[ch[b] - 1]),
+              fifth = near(tones(b).filter(i => R[i] % 12 === base[(ch[b] + 3) % 7]), root + 2),
+              put = (k, l, r, v) => notes.push({ p: PI.bass, t: b * B + k * u, l: l * u, s: R[r], v });
+            if (dark < 0.42 || b === bars - 1) put(0, 8, root, 1);
+            else if (dark < 0.66) {
+              put(0, 4, root, 1);
+              put(4, 4, fifth, 0);
+            } else {
+              put(0, 3, root, 2);
+              put(3, 1, root, 0);
+              put(4, 4, fifth, 1);
+            }
+          }
+
+          /* points of light ring as chimes, where they are */
+          const sparks = [],
+            far = Math.max(3, W * 0.05);
+          for (let j = 1; j < H - 1; j++)
+            for (let x = 1; x < W - 1; x++) {
+              const i = j * W + x,
+                l = Lt[i];
+              if (l < 0.55 || l < Lt[i - 1] || l < Lt[i + 1] || l < Lt[i - W] || l < Lt[i + W]) continue;
+              const k = l - mean(i => Lt[i], x - far, x + far + 1, j - far, j + far + 1);
+              if (k > 0.17) sparks.push([k, x, j]);
+            }
+          const lights = [];
+          if (!singer.includes(PI.chimes))
+            for (const [, x, j] of sparks.sort((a, b) => b[0] - a[0])) {
+              if (lights.length >= bars * 1.25) break;
+              const t = Math.min(T - 1, Math.floor((x / W) * T)),
+                b = t >> 3;
+              if (lights.some(o => Math.abs(o.t - t) < 2 || Math.hypot(o.x - x, o.j - j) < far) || lights.filter(o => o.t >> 3 === b).length > 1) continue;
+              lights.push({ t, x, j });
+              notes.push({ p: PI.chimes, t: t * u, l: 2 * u, s: R[near(tones(b), 7 + 7 * (1 - j / H))], v: 0 });
+            }
+
+          /* drums: only when there is enough going on, and more where there is more */
+          const kit = neon ? 'volt' : warm > 0.035 && vivid > 0.3 ? 'hand' : 'kit';
+          if (busy > 0.2 || neon) {
+            const stir = Array.from({ length: bars }, (_, b) => mean(i => grad[i], b * bw, (b + 1) * bw)),
+              all = stir.reduce((a, b) => a + b) / bars || 1,
+              deep = busy > 0.5 || neon;
+            for (let b = 0; b < bars; b++) {
+              const full = stir[b] > all * 0.8,
+                rows = [
+                  deep ? (b % 2 ? 'X..x.x..' : 'X..xx...') : 'X...x...',
+                  full ? (b % 4 === 3 && deep ? '..x...xo' : '..x...x.') : '......x.',
+                  full ? 'xoxoxoxo' : 'x.o.x.o.',
+                  b % 4 === 0 ? 'o.......' : '........'
+                ];
+              rows.forEach((s, d) => [...s].forEach((c, k) => c !== '.' && hits.push({ d, t: b * B + k * u, v: 'oxX'.indexOf(c) })));
+            }
+          }
+
+          const mix = freshMix();
+          if (neon) for (const k of BUSES) if (k !== 'drums') mix[k].e = 1;
+          mix.chords.v = 0.56;
+          mix.drums.v = 0.62;
+          if (other != null) mix[PARTS[other].id].v = 0.62;
+          mix.chimes.v = singer.includes(PI.chimes) ? 0.8 : 0.6;
+          const tune = clean({
+            title: grey ? 'Study in grey' : `Study in ${HUES[Math.floor(hue / 30) % 12]}`,
+            key,
+            scale,
+            bpm: 66 + 44 * busy + 16 * vivid + wild(2) * 14,
+            beats: 4,
+            bars,
+            div: 2,
+            air: 0.72 - 0.42 * busy,
+            kit,
+            notes,
+            hits,
+            ch: ch.flatMap(c => [c, null]),
+            cs: busy < 0.3 ? { i: 'strings', p: 'held', x: +(vivid < 0.45) } : { i: busy > 0.62 ? 'guitar' : 'piano', p: busy > 0.62 ? 'strum' : 'roll', x: +(vivid < 0.45) },
+            mix
+          });
+          return { tune, trace, lights: lights.map(o => [(o.x + 0.5) / W, (o.j + 0.5) / H]), share, singer, other, busy, warm, light: mL, neon };
+        }
+
+        async function openPicture(file) {
+          let im, url;
+          try {
+            im = await createImageBitmap(file);
+          } catch {
+            // drawings with no size of their own, and older browsers
+            im = new Image();
+            im.src = url = URL.createObjectURL(file);
+            await im.decode();
+          }
+          const w = im.width || im.naturalWidth || 480,
+            h = im.height || im.naturalHeight || 480,
+            draw = (W, H) => {
+              const c = el('canvas', { width: W, height: H }),
+                g = c.getContext('2d', { willReadFrequently: true });
+              g.fillStyle = '#f8f3e2'; // paper, behind anything see-through
+              g.fillRect(0, 0, W, H);
+              g.imageSmoothingQuality = 'high';
+              return [c, g];
+            },
+            k = 640 / Math.max(w, h),
+            [big, g] = draw(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))),
+            H = clamp(Math.round((LOOK * h) / w), 30, 260),
+            [, s] = draw(LOOK, H);
+          g.drawImage(im, 0, 0, big.width, big.height);
+          s.drawImage(big, 0, 0, LOOK, H);
+          im.close?.();
+          if (url) URL.revokeObjectURL(url);
+          return { big, px: s.getImageData(0, 0, LOOK, H).data, H };
+        }
+        // Camera names say nothing; a name somebody chose makes a title.
+        function titled(name = '') {
+          const t = name
+            .replace(/\.\w+$/, '')
+            .replace(/[_-]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          return /\p{L}{3}/u.test(t) && !/^(img|dsc|dcim|pxl|mvimg|image|photo|picture|screen ?shot|screenshot|whatsapp|signal|untitled|download|unnamed|[\da-f ]{16,}$)/i.test(t)
+            ? t[0].toUpperCase() + t.slice(1, 60)
+            : '';
+        }
+        let reading = false;
+        async function listen(file) {
+          if (!file || reading) return;
+          reading = true;
+          wake();
+          say('Looking at the picture', 8000);
+          try {
+            const p = await openPicture(file);
+            p.take = 0;
+            p.name = titled(file.name);
+            p.o = compose(p.px, LOOK, p.H);
+            if (p.name) p.o.tune.title = p.name;
+            pic = p;
+            closeSheet();
+            enter(true);
+            say('');
+            begin2(p.o.tune, true);
+            p.id = store.cur;
+            pictureSheet();
+          } catch {
+            say('That picture could not be opened here. Try a JPEG or a PNG.', 5000);
+          }
+          reading = false;
+        }
+        const chooser = el('input', { type: 'file', accept: 'image/*', id: 'file', hidden: true, 'aria-label': 'Picture to make a tune from' });
+        app.append(chooser);
+        chooser.onchange = () => {
+          listen(chooser.files[0]);
+          chooser.value = '';
+        };
+        const choose = () => {
+          wake();
+          chooser.click();
+        };
+        function another() {
+          const p = pic;
+          p.take++;
+          p.o = compose(p.px, LOOK, p.H, p.take);
+          steady(() => edit(() => (S = clean({ ...p.o.tune, title: S.title }))));
+          whole();
+          if (!P.on) play(0);
+          pictureSheet({ stay: 1 });
+        }
+        function pictureSheet(o) {
+          const p = pic,
+            { trace, lights, share, singer, other, busy, light, warm } = p.o,
+            c = el('canvas', { class: 'seen', width: p.big.width, height: p.big.height, role: 'img', 'aria-label': 'Your picture, with the notes of the tune marked along its outline' }),
+            g = c.getContext('2d'),
+            W = c.width,
+            H = c.height,
+            r = Math.max(4, Math.min(W, H) / 60),
+            ink = i => PARTS[i].c[1][0],
+            path = () => {
+              g.beginPath();
+              trace.forEach(([x, y]) => g.lineTo(x * W + r, y * H));
+            },
+            names = a => a.map(x => x.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1');
+          g.drawImage(p.big, 0, 0);
+          g.lineJoin = g.lineCap = 'round';
+          for (const [w, s] of [
+            [r * 0.9, '#0a100899'],
+            [r * 0.4, '#fffdf5']
+          ]) {
+            g.lineWidth = w;
+            g.strokeStyle = s;
+            path();
+            g.stroke();
+          }
+          const dot = (x, y, i, k) => {
+            g.beginPath();
+            g.arc(x, y, r * k, 0, 7);
+            g.fillStyle = ink(i);
+            g.fill();
+            g.lineWidth = r * 0.3;
+            g.strokeStyle = '#0a1008b3';
+            g.stroke();
+          };
+          lights.forEach(([x, y]) => dot(x * W, y * H, PI.chimes, 0.75));
+          trace.forEach(([x, y, i]) => dot(x * W + r, y * H, i, 1.15));
+          const voices = [...new Set(singer)],
+            seen = share
+              .map((s, i) => [s, i])
+              .filter(([s, i]) => s >= 0.02 && (voices.includes(i) || i === other || i === PI.bass || (i === PI.chimes && lights.length)))
+              .sort((a, b) => b[0] - a[0]);
+          openSheet(
+            'picture',
+            'From your picture',
+            [
+              c,
+              el(
+                'div',
+                { class: 'sub', style: 'padding:10px 0 2px' },
+                seen.map(([s, i]) => el('span', { class: 'chip key' }, el('i', { style: `background:${PARTS[i].c[dusk()][0]}` }), `${PARTS[i].name} ${Math.round(s * 100)}%`))
+              ),
+              el(
+                'div',
+                { class: 'field', style: 'margin:10px 0 14px' },
+                el('button', { class: 'btn', id: 'again', onclick: another }, ic('sketch'), 'Another take'),
+                el('button', { class: 'btn quiet', onclick: choose }, 'Other picture')
+              ),
+              el('p', { class: 'note' }, `The tune follows the marked outline from left to right, on ${names(voices.map(i => PARTS[i].name))}, the nearest match to the colours along it.`),
+              el(
+                'p',
+                { class: 'note' },
+                `${light > 0.55 ? 'Light' : 'Dark'}${warm > 0.02 ? ', warm' : warm < -0.02 ? ', cool' : ''} tones put it in ${keyName(p.o.tune.key, p.o.tune.scale)} ${SCALES[p.o.tune.scale][0].toLowerCase()}. ${busy > 0.45 ? 'Plenty of detail makes it' : busy > 0.2 ? 'Some detail makes it' : 'Calm, open areas keep it to'} ${p.o.tune.bpm} bpm${p.o.tune.hits.length ? ', with drums' : ', without drums'}.${lights.length ? ` Its ${lights.length === 1 ? 'brightest point rings as a chime' : `${lights.length} brightest points ring as chimes`}.` : ''}`
+              ),
+              el('p', { class: 'note' }, 'The picture stays on this device. Only the notes are saved.')
+            ],
+            $('#tune'),
+            { down: 1, ...o }
+          );
+          if (!narrow()) sheet.style.left = app.clientWidth - sheet.offsetWidth - 12 + 'px'; // clear of the first bars
+        }
+        // Dropping or pasting a picture anywhere works too.
+        const carries = d => [...(d?.items || [])].some(i => i.kind === 'file');
+        addEventListener('dragover', e => {
+          if (!carries(e.dataTransfer)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          root.classList.add('drop');
+        });
+        addEventListener('dragleave', e => e.relatedTarget || root.classList.remove('drop'));
+        addEventListener('drop', e => {
+          root.classList.remove('drop');
+          if (!carries(e.dataTransfer)) return;
+          e.preventDefault();
+          listen(e.dataTransfer.files[0]);
+        });
+        addEventListener('paste', e => {
+          const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+          if (!f) return;
+          e.preventDefault();
+          listen(f);
+        });
 
         /* ---------- taking it away: sound, picture, files for other programs, a code ---------- */
         let saver;
@@ -5850,6 +6423,8 @@
         $('#tune').append(ic('chev'));
         $('#cset').append(ic('note'));
         $('#hear').append(ic('play'), 'Play the painting');
+        $('#look').append(ic('pic'), el('span', {}, 'From a picture'));
+        $('#look').onclick = choose;
         function labels() {
           $('#tune span').textContent = S.title;
           $('#song').replaceChildren(
