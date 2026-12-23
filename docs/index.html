@@ -338,9 +338,14 @@
         }
         #title {
           position: absolute;
-          inset: 0;
+          inset: 0 0 auto;
+          height: 100%;
+          /* a phone held sideways is shorter than the page */
+          height: min(100%, 100dvh);
           z-index: 4;
-          padding: 0 clamp(20px, 5.2vw, 80px) calc(clamp(22px, 4.6vh, 54px) + env(safe-area-inset-bottom, 0px));
+          --side: clamp(20px, 5.2vw, 80px);
+          padding: 0 max(var(--side), env(safe-area-inset-right, 0px)) calc(clamp(22px, 4.6vh, 54px) + env(safe-area-inset-bottom, 0px))
+            max(var(--side), env(safe-area-inset-left, 0px));
           display: flex;
           flex-direction: column;
           justify-content: flex-end;
@@ -383,6 +388,25 @@
           color: #f8f3e2;
           padding: 0 20px;
           box-shadow: inset 0 0 0 1px #ffffff3d;
+        }
+        #title :focus-visible {
+          outline-color: #f8f3e2;
+        }
+        /* signed in the corner, as a painting is */
+        #title a {
+          margin: -8px -10px -8px auto;
+          align-self: center;
+          padding: 6px 10px 8px;
+          border-radius: 12px;
+          color: inherit;
+          font-size: clamp(27px, 2.1vw, 34px);
+          line-height: 30px;
+          text-decoration: none;
+          text-underline-offset: 5px;
+          text-decoration-thickness: 1px;
+        }
+        #title a:hover {
+          text-decoration-line: underline;
         }
         @media (max-width: 480px) {
           #title .btn {
@@ -435,7 +459,10 @@
       <section id="title" aria-label="Plein Air">
         <h1 class="sr">Plein Air</h1>
         <p>Paint notes on the <em>sky</em>, and real instruments play them.</p>
-        <div><button class="btn" id="hear"></button><button class="btn quiet" id="blank">Blank canvas</button></div>
+        <div>
+          <button class="btn" id="hear"></button><button class="btn quiet" id="blank">Blank canvas</button
+          ><a class="it" href="https://ezcky.dev/" target="_blank">ezcky.dev</a>
+        </div>
       </section>
 
       <style>
@@ -3063,7 +3090,7 @@
           });
           $('#say').style.top = gy + 8 + 'px';
           const hzS = stage.offsetTop + dy - 2,
-            hzT = A * (small ? 0.72 : 0.775),
+            hzT = horizon(),
             set = (k, v) => root.style.setProperty(k, Math.round(v));
           set('--hz', isIn() ? hzS : hzT);
           set('--sky', Math.max(hzS, hzT));
@@ -4928,7 +4955,9 @@
               el(
                 'p',
                 { class: 'note' },
-                '© 2026 Ezcky. Free and open source under ',
+                '© 2026 ',
+                el('a', { href: 'https://ezcky.dev/', target: '_blank' }, 'Ezcky'),
+                '. Free and open source under ',
                 el('span', { style: 'white-space:nowrap' }, 'GPL-3.0'),
                 '. See ',
                 el('a', { href: repo, target: '_blank' }, 'the code'),
@@ -5958,10 +5987,15 @@
           d('#dot1', 5, 4);
           d('#dot2', 2, 9);
         }
+        // where the title's sky ends: never below its words, which need the dark ground behind them
+        function horizon() {
+          return Math.min($('#title').clientHeight * (app.clientWidth < 760 ? 0.72 : 0.775), $('#title p').offsetTop - 8);
+        }
         function lettering(go) {
           const m = $('#mark'),
             W = app.clientWidth,
-            H = app.clientHeight;
+            H = $('#title').clientHeight,
+            sky = horizon();
           let s, x, y, ox, oy;
           if (isIn()) {
             const a = app.getBoundingClientRect(),
@@ -5971,6 +6005,13 @@
             y = r.top - a.top + r.height / 2 + 290 * s;
             ox = 1791;
             oy = 0;
+          } else if (H <= 480 && W >= 560) {
+            // a phone held sideways: on one line
+            ox = 1791;
+            oy = 0;
+            s = Math.min((W * 0.87) / 2906, (sky - 36) / 738);
+            x = W / 2 - 1465 * s;
+            y = sky / 2 + 357 * s;
           } else if (W < 760) {
             const top = (parseFloat(getComputedStyle($('#bar')).paddingTop) || 7) + H * 0.075;
             ox = 500;
@@ -5981,9 +6022,9 @@
           } else {
             ox = 1240;
             oy = 655;
-            s = Math.min((W * 0.87) / 2330, (H * 0.775 - 84) / 1400);
+            s = Math.min((W * 0.87) / 2330, (sky - 84) / 1400);
             x = (W - 2300 * s) / 2 - 36 * s;
-            y = (H * 0.775 - 1400 * s) / 2 + 712 * s;
+            y = (sky - 1400 * s) / 2 + 712 * s;
           }
           m.classList.toggle('go', !!go);
           m.style.transform = `translate(${x}px,${y}px) scale(${s})`;
@@ -6087,9 +6128,11 @@
           Promise.all(need().map(load))
             .then(() => PARTS.reduce((p, x) => p.then(() => load(sound(x.id))), load('drums')))
             .catch(() => {});
-          new ResizeObserver(() => {
+          const sized = new ResizeObserver(() => {
             if (!act) layout();
-          }).observe(app);
+          });
+          sized.observe(app);
+          sized.observe($('#title'));
           document.fonts?.ready.then(() => {
             dirty = true;
             frameSoon();

@@ -115,6 +115,7 @@ def by_mouse(browser, url):
     check('a code opens as the same tune', page.evaluate('T.toCode().then(T.fromCode).then(o => JSON.stringify(o) === T.snap())'))
     check('a broken code is refused', page.evaluate("T.fromCode('plein-air:zAAAA').then(() => false, () => true)"))
     page.click('#tune')
+    check('the credits link to ezcky.dev', page.eval_on_selector_all('#sheet .note a', 'all => all[0].textContent + " " + all[0].href') == 'Ezcky https://ezcky.dev/')
     check('the licenses are linked and complete', page.evaluate("""fetch(document.querySelector('#sheet a[href$=".txt"]').href).then(r => r.ok ? r.text() : '')
       .then(t => ['GNU GENERAL PUBLIC LICENSE', 'GNU LESSER GENERAL PUBLIC LICENSE', 'SIL OPEN FONT LICENSE', 'CC0 1.0'].every(x => t.includes(x)))"""))
     page.keyboard.press('Escape')
@@ -235,13 +236,29 @@ def electronic(browser, url):
     ctx.close()
 
 
+# what can be pressed on the opening screen: big enough for a finger, inside the window, and not under anything
+OPENING = '''[...document.querySelectorAll('#title button, #title a')].map(e => {
+  const r = e.getBoundingClientRect(), top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+  return [e.href || e.id, Math.min(r.width, r.height) >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && e.contains(top)];
+})'''
+
+
 def every_screen(browser, url):
-    for w, h in ((1920, 1080), (1200, 650), (820, 1180), (390, 720), (320, 568), (844, 390)):
+    for w, h in ((1920, 1080), (1200, 650), (820, 1180), (390, 720), (320, 568), (844, 390), (667, 340)):
         ctx, page = open_page(browser, url, w, h, touch=w < 900)
+        seen = page.evaluate(OPENING)
+        check(f'the buttons and the link to ezcky.dev can be pressed at {w} x {h}', seen == [['hear', True], ['blank', True], ['https://ezcky.dev/', True]], seen)
+        check(f'the opening words are on the dark ground at {w} x {h}', page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--hz') <= document.querySelector('#title p').offsetTop"))
         page.click('#blank')
         page.wait_for_timeout(300)
         check(f'nothing sticks out at {w} x {h}', page.evaluate('document.documentElement.scrollWidth') <= w and not page.errors, page.errors)
         ctx.close()
+    ctx, page = open_page(browser, url, 390, 720, touch=True)
+    ctx.route('https://ezcky.dev/**', lambda route: route.fulfill(body='Ezcky'))
+    with ctx.expect_page() as other:
+        page.tap('#title a')
+    check('the link opens ezcky.dev beside the page', other.value.url == 'https://ezcky.dev/' and page.url == url, (other.value.url, page.url))
+    ctx.close()
 
 
 if __name__ == '__main__':
