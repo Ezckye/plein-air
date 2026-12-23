@@ -27,6 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT, PAGE = os.path.join(ROOT, 'docs', 'sounds'), os.path.join(ROOT, 'docs', 'index.html')
 SR = 44100
 ORDER = ['piano', 'guitar', 'strings', 'flute', 'marimba', 'chimes', 'bass', 'drums']
+FILES = ORDER + ['e' + n for n in ORDER[:-1]]  # tools/synths.py makes the second lot, the electronic versions
 PC = {n: i for i, n in enumerate('C C# D D# E F F# G G# A A# B'.split())} | {'eb': 3, 'gb': 6, 'a': 9, 'c': 0}
 LIB = ''
 
@@ -203,7 +204,7 @@ def build(name, notes, mono, target):
         y = y * min(10 ** ((target - loudness(y)) / 20), .89 / np.abs(y).max())
         entry = {'n': round(float(pitch), 3), 's': round(pos / SR, 4), 'd': round(len(y) / SR, 3)}
         if loop:
-            entry |= {'a': round(pos / SR + loop[0], 5), 'b': round(pos / SR + loop[1], 5)}
+            entry |= {'a': round(pos / SR + loop[0], 7), 'b': round(pos / SR + loop[1], 7)}
         table.append(entry)
         gap = np.zeros((int(.08 * SR), 2))
         parts += [y, gap]
@@ -349,10 +350,10 @@ def literal(page, name):
 
 def update_page(tables):
     page = open(PAGE, encoding='utf-8').read()
-    sizes = {n: os.path.getsize(os.path.join(OUT, n + '.mp3')) for n in ORDER}
+    sizes = {n: os.path.getsize(os.path.join(OUT, n + '.mp3')) for n in FILES}
     for name, new in (('MAP', tables), ('BYTES', sizes)):
         a, b, old = literal(page, name)
-        merged = {n: new.get(n, old.get(n)) for n in ORDER}
+        merged = {n: new.get(n, old.get(n)) for n in FILES}
         if merged != old:
             page = page[:a] + re.sub(r'"([a-z]\w*)":', r'\1:', json.dumps(merged, separators=(', ', ': '))) + page[b:]
             print('updated', name, 'in docs/index.html')

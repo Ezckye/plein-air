@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 DOCS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs')
 # The page keeps everything to itself, so the test adds one line to the copy it opens.
 HOOK = '''window.T = { get S() { return S; }, get L() { return L; }, get panel() { return panel; }, P, TUNES, make, whole, view, snap, total, rowsOf, rowY,
-  events, bounce, toCode, fromCode, setScale, setBars, setBeats, double };\n'''
+  events, bounce, toCode, fromCode, setScale, setBars, setBeats, double, clean, midi, ready, PARTS };\n'''
 failed = []
 
 
@@ -182,6 +182,59 @@ def examples_and_exports(browser, url):
     ctx.close()
 
 
+def electronic(browser, url):
+    ctx, page = open_page(browser, url, 1440, 900)
+    page.click('#hear')
+    page.wait_for_function('T.P.on', timeout=60000)
+    voices = "() => [...new Set([...T.events().values()].flat().map(e => e.i || 'drums'))].sort().join(' ')"
+    before = page.evaluate(voices)
+    page.click('#mix')
+    page.click('[aria-label="Electronic piano"]')
+    after = sorted('epiano' if v == 'piano' else v for v in before.split())
+    check('one switch changes one instrument', 'piano' in before.split() and sorted(page.evaluate(voices).split()) == after, (before, page.evaluate(voices)))
+    page.wait_for_function("T.ready('epiano')", timeout=60000)
+    check('the tune plays on through a switch', page.evaluate('T.P.on') and page.get_attribute('[aria-label="Electronic piano"]', 'aria-pressed') == 'true')
+    check('its colour in the dock says so', page.get_attribute('#palette button >> nth=0', 'aria-label') == 'Piano, electronic')
+    check('the keyboard stays on the switch', page.evaluate('document.activeElement.ariaLabel') == 'Electronic piano', page.evaluate('document.activeElement.outerHTML.slice(0, 80)'))
+    page.keyboard.press('Control+z')
+    check('undo switches back', page.evaluate(voices) == before and page.get_attribute('[aria-label="Electronic piano"]', 'aria-pressed') == 'false')
+    page.click('#sheet .seg button:has-text("By hand")')
+    page.click('#sheet .seg button:has-text("Electronic") >> nth=0')
+    every = "() => T.PARTS.every(p => T.S.mix[p.id].e) && T.S.mix.chords.e === 1 && T.S.kit === 'volt'"
+    check('one switch changes them all, chords and drums too', page.evaluate(every) and all(v == 'drums' or v[0] == 'e' for v in page.evaluate(voices).split()), page.evaluate(voices))
+    check('a code keeps them electronic', page.evaluate('T.toCode().then(T.fromCode).then(o => JSON.stringify(o) === T.snap())'))
+    programs = page.evaluate('''() => { const m = [...T.midi()], out = {};
+      for (let i = 0; i < m.length - 8; i++) if (String.fromCharCode(...m.slice(i, i + 4)) === 'MTrk') {
+        const at = i + 12 + m[i + 11];  // each track opens with its name, then its program
+        if (m[at] === 0 && m[at + 1] >> 4 === 12) out[String.fromCharCode(...m.slice(i + 12, at))] = m[at + 2];
+      }
+      return out; }''')
+    check('music software gets electronic instruments', programs == {'Electric piano': 4, 'Synth strings': 50, 'Synth lead': 80, 'Glass bells': 98, 'Synth bass': 38,
+                                                                     'Chords': 27, 'Drums': 0}, programs)
+    page.click('#sheet .seg button:has-text("Acoustic")')
+    check('and back, to the drum kit that was there', page.evaluate("T.S.kit === 'hand' && Object.values(T.S.mix).every(m => !m.e)"), page.evaluate('T.S.kit'))
+    page.click('#play')
+    for i in range(7):
+        sound = page.evaluate('''async i => { const t = T.make({ title: 't', set: { bars: 1 }, n: {}, ch: '-' }); t.notes = [{ p: i, t: 0, l: 24, s: 7, v: 1 }]; for (const k in t.mix) t.mix[k].e = +(k !== 'drums');
+          Object.assign(T.S, t); T.whole(); const x = (await T.bounce()).getChannelData(0), a = x.slice(6000, 6000 + 8192), m = 60 + 7 + (T.PARTS[i].shift || 0), want = 44100 / (440 * 2 ** ((m - 69) / 12));
+          let best = 0, at = 0; for (let l = Math.floor(want * 0.7); l < want * 1.4; l++) { let s = 0; for (let k = 0; k < 6000; k++) s += a[k] * a[k + l]; if (s > best) { best = s; at = l; } }
+          return [Math.max(...a.map(Math.abs)), 12 * Math.log2(want / at)]; }''', i)
+        check(f"electronic {page.evaluate('i => T.PARTS[i].name', i).lower()} sounds, in tune", sound[0] > 0.1 and abs(sound[1]) < 0.4, sound)
+    check('a tune saved before this existed opens acoustic', page.evaluate("() => { const o = JSON.parse(T.snap()); for (const k in o.mix) delete o.mix[k].e; const c = T.clean(o); return Object.values(c.mix).every(m => m.e === 0); }"))
+    check('no errors, electronic', not page.errors, page.errors)
+    ctx.close()
+
+    ctx, page = open_page(browser, url, 390, 720, touch=True)
+    page.route('**/sounds/e*.mp3', lambda r: r.abort())
+    page.tap('#hear')
+    page.wait_for_function('T.P.on', timeout=60000)
+    page.tap('#mix')
+    page.tap('#sheet .seg button:has-text("Electronic") >> nth=0')
+    page.wait_for_function("document.querySelector('#say').textContent.includes('could not be fetched')")
+    check('without a connection the acoustic ones play on', page.evaluate('T.P.on') and not page.errors, page.errors)
+    ctx.close()
+
+
 def every_screen(browser, url):
     for w, h in ((1920, 1080), (1200, 650), (820, 1180), (390, 720), (320, 568), (844, 390)):
         ctx, page = open_page(browser, url, w, h, touch=w < 900)
@@ -197,7 +250,7 @@ if __name__ == '__main__':
     url = f'http://127.0.0.1:{server.server_port}/index.html'
     with sync_playwright() as p:
         browser = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
-        for part in (by_mouse, by_finger, examples_and_exports, every_screen):
+        for part in (by_mouse, by_finger, examples_and_exports, electronic, every_screen):
             part(browser, url)
         browser.close()
     print(f'{len(failed)} failed' if failed else 'All passed')

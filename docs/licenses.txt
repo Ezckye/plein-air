@@ -12,7 +12,7 @@ INSTRUMENTS, all dedicated to the public domain under CC0 1.0 (creativecommons.o
   Guitar: Spanish classical guitar by roberto@zenvoid.org for FreePats (github.com/freepats/spanish-classical-guitar)
   Bass: Meatbass by Karoryfer Samples (github.com/sfzinstruments/karoryfer.meatbass)
   Jazz kit: Virtuosity Drums (github.com/sfzinstruments/virtuosity_drums)
-  Each note was trimmed, tuned, levelled and, for strings and flute, looped. The electric kit is synthesised for this page. The finished files in the sounds folder are under CC0 too.
+  Each note was trimmed, tuned, levelled and, for strings and flute, looped. The electronic kit and the electronic versions of the instruments are synthesised for this page. The finished files in the sounds folder are under CC0 too.
 
 MP3 ENCODER
   lamejs 1.2.1 by Alex Zhukov (github.com/zhuker/lamejs), a JavaScript port of LAME (lame.sourceforge.net), under the GNU Lesser General Public License, version 3, which is copied below. It is the separate, unmodified file lame.min.js. The readable source that it was built from is in the npm package lamejs 1.2.1.

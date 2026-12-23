@@ -7,6 +7,7 @@ A music composer you play by painting. Drag a brush across the sky, and recorded
 **[Play it](https://pleinair.ezcky.dev/)**
 
 - Seven instruments share one canvas: piano, guitar, strings, flute, marimba, chimes and bass. Each has its own colour.
+- Each also has an electronic version, from electric piano to synth bass. Tap the bolt beside it in **Mix**, or switch all of them at once. Electronic notes are painted in light.
 - Drag along a row to hold a note, or across rows for a run. A bigger brush plays louder.
 - Give each bar a chord, or two. The rows that belong to it light up, so you can see which notes will fit.
 - Three drum kits are painted into the field.
@@ -27,7 +28,7 @@ Then open http://localhost:8000.
 
 Everything is in `docs/index.html`, in this order: the page and its styles, scales and chords, the example tunes, the sound engine, the paint, the canvas and its gestures, then the panels, exports and saving.
 
-- **Sound.** Each instrument is one MP3 holding 10 to 16 recorded notes. The nearest one is retuned to the note you painted. Every file starts with a click, which the page finds again after decoding to cancel the delay that MP3 adds. Exports go through the same engine as playback.
+- **Sound.** Each instrument is one MP3 holding 10 to 16 recorded notes. The nearest one is retuned to the note you painted. Every file starts with a click, which the page finds again after decoding to cancel the delay that MP3 adds. Exports go through the same engine as playback. The electronic versions are files of the same kind, fetched when you first switch one on; until it arrives, the acoustic one keeps playing.
 - **Paint.** Strokes are worked out pixel by pixel, with bristle grooves, a thicker rim and light from the upper left, to match the paintings behind them.
 - **Paintings.** Sky, treeline and field are separate layers, so the horizon can sit wherever the drums begin.
 - **Saving.** Tunes stay in the browser that made them. The parts that mention `window.claude` run only when the page is opened as a Claude artifact, where tunes also follow the account.
@@ -46,7 +47,7 @@ python tests/page.py
 
 ## Remake the sounds and paintings
 
-`tools/sounds.py` builds `docs/sounds` from the libraries below, `tools/art.py` builds `docs/art` from two finished paintings, and `tools/lettering.py` prints the outlines of the logo. Each explains itself at the top. Install `tools/requirements.txt` first.
+`tools/sounds.py` builds the recorded instruments in `docs/sounds` from the libraries below, `tools/synths.py` builds the electronic ones from arithmetic alone, `tools/art.py` builds `docs/art` from two finished paintings, and `tools/lettering.py` prints the outlines of the logo. Each explains itself at the top. Install `tools/requirements.txt` first.
 
 ## Thanks
 
