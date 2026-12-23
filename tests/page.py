@@ -5,13 +5,13 @@
     pip install playwright && playwright install chromium
     python tests/page.py
 """
-import functools, http.server, io, os, sys, tempfile, threading, zipfile
+import array, base64, functools, http.server, io, math, os, struct, sys, tempfile, threading, wave, zipfile
 from playwright.sync_api import sync_playwright
 
 DOCS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs')
 # The page keeps everything to itself, so the test adds one line to the copy it opens.
 HOOK = '''window.T = { get S() { return S; }, get L() { return L; }, get panel() { return panel; }, P, TUNES, make, whole, view, snap, total, rowsOf, rowY,
-  events, bounce, toCode, fromCode, setScale, setBars, setBeats, double, clean, midi, ready, PARTS };\n'''
+  events, bounce, toCode, fromCode, setScale, setBars, setBeats, double, clean, midi, wav, ready, PARTS, openFile, kitFile, get brought() { return brought; } };\n'''
 failed = []
 
 
@@ -215,7 +215,7 @@ def electronic(browser, url):
     page.click('#sheet .seg button:has-text("Acoustic")')
     check('and back, to the drum kit that was there', page.evaluate("T.S.kit === 'hand' && Object.values(T.S.mix).every(m => !m.e)"), page.evaluate('T.S.kit'))
     page.click('#play')
-    for i in range(7):
+    for i in range(page.evaluate('T.PARTS.length')):
         sound = page.evaluate('''async i => { const t = T.make({ title: 't', set: { bars: 1 }, n: {}, ch: '-' }); t.notes = [{ p: i, t: 0, l: 24, s: 7, v: 1 }]; for (const k in t.mix) t.mix[k].e = +(k !== 'drums');
           Object.assign(T.S, t); T.whole(); const x = (await T.bounce()).getChannelData(0), a = x.slice(6000, 6000 + 8192), m = 60 + 7 + (T.PARTS[i].shift || 0), want = 44100 / (440 * 2 ** ((m - 69) / 12));
           let best = 0, at = 0; for (let l = Math.floor(want * 0.7); l < want * 1.4; l++) { let s = 0; for (let k = 0; k < 6000; k++) s += a[k] * a[k + l]; if (s > best) { best = s; at = l; } }
@@ -277,6 +277,140 @@ def picture(browser, url):
     ctx.close()
 
 
+def midi_file(*tracks, kind=1, ppq=96):
+    """each track is a list of (ticks since the last event, bytes)"""
+    def num(n):
+        out = [n & 127]
+        while n := n >> 7:
+            out.insert(0, n & 127 | 128)
+        return bytes(out)
+    out = b'MThd' + struct.pack('>IHHH', 6, kind, len(tracks), ppq)
+    for t in tracks:
+        body = b''.join(num(d) + bytes(e) for d, e in t) + b'\0\xff\x2f\0'
+        out += b'MTrk' + struct.pack('>I', len(body)) + body
+    return out
+
+
+def give(page, name, data):
+    """hands the page a file as if it had been chosen, and waits until it has been dealt with"""
+    page.evaluate("async ([n, b]) => { await T.openFile(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], n)); }", [name, base64.b64encode(data).decode()])
+
+
+HEARD = "T.S.notes.map(n => [T.PARTS[n.p].id, n.t / 12, n.l / 12, (T.S.key >= 7 ? 48 : 60) + T.S.key + n.s + (T.PARTS[n.p].shift || 0) + 12 * T.S.mix[T.PARTS[n.p].id].o]).sort((a, b) => a[1] - b[1] || a[3] - b[3])"
+
+
+def midi_files(browser, url):
+    ctx, page = open_page(browser, url, 1440, 900)
+    page.evaluate('() => { const t = T.make(T.TUNES[0]); t.ch = t.ch.map(() => null); Object.assign(T.S, T.clean(t)); T.whole(); window.was = JSON.parse(T.snap()); }')
+    page.evaluate("() => T.openFile(new File([T.midi()], 'Out_and-back.mid'))")
+    page.wait_for_function('T.P.on', timeout=60000)
+    check('a tune saved as MIDI comes back note for note', page.evaluate("""() => { const f = S => S.notes.map(n => [n.p, n.t, n.s].join()).sort().join(' ');
+      return f(T.S) === f(was) && ['key', 'scale', 'bpm', 'beats', 'bars'].every(k => T.S[k] === was[k]); }"""), page.evaluate('T.snap()')[:300])
+    check('its drums come back', page.evaluate("Math.abs(T.S.hits.length - was.hits.length) < 9 && T.S.hits.length > 60"), page.evaluate('T.S.hits.length'))
+    check('its name comes from the file', page.evaluate('T.S.title') == 'Out and back', page.evaluate('T.S.title'))
+    check('its chords are guessed, and silent', page.evaluate("T.S.ch.filter(c => c != null).length >= T.S.bars && T.S.mix.chords.m === 1"))
+    # one track for everything, notes that repeat without a status byte, and a note off written as a note on with no force
+    tune = [(0, b'\xff\x51\x03\x09\x27\xc0'), (0, b'\xff\x58\x04\x03\x02\x18\x08'), (0, b'\xc0\x28'), (0, b'\xc1\x20'), (0, b'\x91\x24\x60'), (0, b'\x90\x43\x60')]
+    for a, b in ((67, 69), (69, 71), (71, 72), (72, 74), (74, 72), (72, 71), (71, 67)):
+        tune += [(96, [a, 0]), (0, [b, 96])]
+    tune += [(192, [67, 0]), (0, [0x81, 36, 0])]
+    give(page, 'waltz.mid', midi_file(tune, kind=0))
+    seen = page.evaluate(HEARD)
+    check('a plain old MIDI file is read: strings and a bass, in three', [n[3] for n in seen if n[0] == 'strings'] == [67, 69, 71, 72, 74, 72, 71, 67] and ['bass', 0, 9, 36] in seen
+          and page.evaluate('[T.S.bpm, T.S.beats, T.S.bars, T.S.key, T.S.scale].join()') in ('100,3,3,0,major', '100,3,3,7,major'), (seen, page.evaluate('[T.S.bpm, T.S.beats, T.S.bars, T.S.key, T.S.scale]')))
+    page.select_option('#sheet select >> nth=1', label='Trumpet')
+    check('a voice can be given to another instrument', page.evaluate("T.S.notes.filter(n => T.PARTS[n.p].id === 'trumpet').length") == 8)
+    page.select_option('#sheet select >> nth=0', label='Leave out')
+    check('or left out', page.evaluate("new Set(T.S.notes.map(n => n.p)).size") == 1)
+    page.keyboard.press('Escape')
+    page.click('#undo')
+    page.click('#undo')
+    check('undo gives it back', [n[0] for n in page.evaluate(HEARD)].count('strings') == 8)
+    page.click('#tune')
+    page.click('#sheet button:has-text("Change how the file was read")')
+    check('the choices can be opened again', page.evaluate('T.panel?.kind') == 'bring')
+    page.keyboard.press('Escape')
+    long = [(0, b'\xc0\0')] + [e for i in range(400) for e in ((0, [0x90, 60 + i // 4 % 12, 90]), (96, [0x80, 60 + i // 4 % 12, 0]))]
+    give(page, 'long.mid', midi_file(long))
+    first = page.evaluate('T.S.notes[0].s')
+    page.evaluate("() => { const r = document.querySelector('#bring-from'); r.value = 3; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); }")
+    check('a file longer than the canvas can start later', page.evaluate('T.S.bars') == 64 and page.evaluate("(T.S.notes.find(n => n.t === 0).s - %d + 12) %% 12" % first) == 2, (page.evaluate('T.S.bars'), first, page.evaluate('T.S.notes[0].s')))
+    was = page.evaluate('T.snap()')
+    check('a long tune fits in a code', page.evaluate('T.toCode().then(T.fromCode).then(o => JSON.stringify(o) === T.snap())'))
+    for name, data in (('empty.mid', midi_file([(0, b'\xc0\0')])), ('cut.mid', b'MThd\0\0'), ('noise.mid', bytes(range(256)) * 4), ('noise.wav', b'RIFF\0\0\0\0WAVE' + bytes(range(256)))):
+        give(page, name, data)
+        check(f'{name}, which holds no tune, leaves the canvas alone', page.evaluate('T.snap()') == was and 'file' in page.inner_text('#say') or 'could not' in page.inner_text('#say'), page.inner_text('#say'))
+    give(page, 'cut short.mid', midi_file(tune, kind=0)[:-40])
+    check('a file cut short gives the notes it still has', 3 <= page.evaluate('T.S.notes.length') < 9, page.evaluate('T.S.notes.length'))
+    check('no errors, MIDI', not page.errors, page.errors)
+    ctx.close()
+
+
+def recordings(browser, url):
+    """a tune played on a plain synthetic string, so that every note is known"""
+    rate, beat, line = 22050, 0.5, [60, 64, 67, 72, 71, 67, 65, 62, 64, 67, 72, 76, 74, 71, 67, 67]
+    x = array.array('f', bytes(4 * int(rate * (len(line) * beat + 1))))
+    for i, m in enumerate(line):
+        f, at = 440 * 2 ** ((m - 69) / 12), int(i * beat * rate)
+        for k in range(int(rate * beat * 0.95)):
+            t = k / rate
+            x[at + k] += min(1, t * 200) * math.exp(-3 * t) * sum(math.sin(2 * math.pi * f * h * t) / h ** 1.5 for h in range(1, 5)) * 0.3
+    out = io.BytesIO()
+    with wave.open(out, 'wb') as w:
+        w.setparams((1, 2, rate, 0, 'NONE', ''))
+        w.writeframes(array.array('h', (int(max(-1, min(1, v)) * 32000) for v in x)).tobytes())
+    for how in ('compiled', 'plain'):
+        ctx, page = open_page(browser, url, 1440, 900)
+        if how == 'plain':  # where WebAssembly is not allowed
+            page.route('**/listen/listen.js', lambda r: r.fulfill(body='WebAssembly.instantiate = () => Promise.reject(1);\n' + open(os.path.join(DOCS, 'listen', 'listen.js'), encoding='utf-8').read(), content_type='text/javascript'))
+        give(page, 'Slow song.wav', out.getvalue())
+        seen = page.evaluate(HEARD)
+        near = sum(any(abs(n[1] - n0 - i) < 0.3 and n[3] == m for n in seen) for n0 in [seen[0][1] if seen else 0] for i, m in enumerate(line))
+        check(f'a recording becomes its notes, {how}', near >= 14 and len(seen) <= 20, (near, seen))
+        check(f'its beat is found, {how}', page.evaluate('T.S.bpm') in (60, 119, 120, 121), page.evaluate('T.S.bpm'))
+        check(f'it is in C, {how}', page.evaluate('T.S.key') == 0 and page.evaluate('T.S.title') == 'Slow song', page.evaluate('T.S.key'))
+        if how == 'compiled':
+            bpm = page.evaluate('T.S.bpm')
+            page.click('#sheet .seg button:has-text("Half")')
+            check('the beat can be halved', abs(page.evaluate('T.S.bpm') - bpm / 2) <= 1, page.evaluate('T.S.bpm'))
+            page.click('#sheet .seg button:text-is("3")')
+            check('and counted in three', page.evaluate('T.S.beats') == 3)
+            page.click('#bar-right')
+            was = page.evaluate('T.snap()')
+            quiet = io.BytesIO()
+            with wave.open(quiet, 'wb') as w:
+                w.setparams((1, 2, rate, 0, 'NONE', ''))
+                w.writeframes(bytes(rate * 6))
+            give(page, 'quiet.wav', quiet.getvalue())
+            check('silence is said to be silence', 'silent' in page.inner_text('#say') and page.evaluate('T.snap()') == was, page.inner_text('#say'))
+        check(f'no errors, recording, {how}', not page.errors, page.errors)
+        ctx.close()
+
+
+def sounds(browser, url):
+    ctx, page = open_page(browser, url, 1440, 900)
+    page.click('#blank')
+    solo = """async o => { const t = T.make({ title: 't', set: { bars: 1 }, n: {}, ch: '-' }); Object.assign(t, o); Object.assign(T.S, t); T.whole();
+      const x = (await T.bounce()).getChannelData(0), a = x.slice(6000, 14192); let top = 0; for (const v of x) top = Math.max(top, Math.abs(v)); let best = 0, at = 0;
+      const m = o.notes[0] ? 67 + (T.PARTS[o.notes[0].p].shift || 0) : 60, want = 44100 / (440 * 2 ** ((m - 69) / 12));
+      for (let l = Math.floor(want * 0.7); l < want * 1.4; l++) { let s = 0; for (let k = 0; k < 6000; k++) s += a[k] * a[k + l]; if (s > best) { best = s; at = l; } }
+      return [top, 12 * Math.log2(want / at)]; }"""
+    for i, name in enumerate(page.evaluate('T.PARTS.map(p => p.name)')):
+        seen = page.evaluate(solo, {'notes': [{'p': i, 't': 0, 'l': 24, 's': 7, 'v': 1}], 'hits': []})
+        check(f'{name.lower()} sounds, in tune', seen[0] > 0.1 and abs(seen[1]) < 0.4, seen)
+    page.click('#mix')
+    kits = page.locator('#sheet .seg:has(button:text-is("Jazz kit")) button')
+    names = kits.all_inner_texts()
+    for i, name in enumerate(names):
+        kits.nth(i).click()
+        kit = page.evaluate('T.S.kit')
+        loud = [page.evaluate(solo, {'notes': [], 'hits': [{'d': d, 't': 0, 'v': 1}], 'kit': kit})[0] for d in range(4)]
+        check(f'every sound of the {name.lower()} kit is there', min(loud) > 0.05, loud)
+    check('there are twelve instruments and six kits', page.evaluate('T.PARTS.length') == 12 and len(names) == 6, names)
+    check('no errors, sounds', not page.errors, page.errors)
+    ctx.close()
+
+
 # what can be pressed on the opening screen: big enough for a finger, inside the window, and not under anything
 OPENING = '''[...document.querySelectorAll('#title button, #title a')].map(e => {
   const r = e.getBoundingClientRect(), top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
@@ -309,7 +443,7 @@ if __name__ == '__main__':
     with sync_playwright() as p:
         browser = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
         only = sys.argv[1:]  # name parts to run just those
-        for part in (by_mouse, by_finger, examples_and_exports, electronic, picture, every_screen):
+        for part in (by_mouse, by_finger, examples_and_exports, electronic, sounds, picture, midi_files, recordings, every_screen):
             if not only or part.__name__ in only:
                 part(browser, url)
         browser.close()

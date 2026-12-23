@@ -26,8 +26,9 @@ from scipy.signal import butter, fftconvolve, resample_poly, sosfiltfilt
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT, PAGE = os.path.join(ROOT, 'docs', 'sounds'), os.path.join(ROOT, 'docs', 'index.html')
 SR = 44100
-ORDER = ['piano', 'guitar', 'strings', 'flute', 'marimba', 'chimes', 'bass', 'drums']
-FILES = ORDER + ['e' + n for n in ORDER[:-1]]  # tools/synths.py makes the second lot, the electronic versions
+TUNED = ['piano', 'guitar', 'strings', 'flute', 'marimba', 'chimes', 'bass', 'harp', 'trumpet', 'clarinet', 'organ', 'vibes']
+ORDER = TUNED + ['drums', 'kits']
+FILES = ORDER + ['e' + n for n in TUNED]  # tools/synths.py makes the second lot, the electronic versions
 PC = {n: i for i, n in enumerate('C C# D D# E F F# G G# A A# B'.split())} | {'eb': 3, 'gb': 6, 'a': 9, 'c': 0}
 LIB = ''
 
@@ -257,52 +258,108 @@ def bass():
     return build('bass', [(struck, f'karoryfer.meatbass/Samples/pizz/{s}_vl3_rr1.wav', midi(s, 1), dict(dur=dur(int(s[-1])), cut=.75)) for s in 'eb1 gb1 a1 c2 eb2 gb2 a2 c3 eb3 gb3 a3 c4'.split()], True, -19)
 
 
-# ---------- three kits of four sounds, two takes each ----------
+def harp():
+    path = 'VCSL/Chordophones/Composite Chordophones/Concert Harp/KSHarp_%s_f*.wav'
+    dur = lambda m: 4.6 if m < 58 else 3.6 if m < 70 else 2.4 if m < 80 else 1.6
+    return build('harp', [(struck, path % s, midi(s, 1), dict(dur=dur(midi(s, 1)), cut=.7)) for s in 'F2 A2 C3 E3 G3 B3 D4 F4 A4 C5 E5 G5 B5 D6 F6'.split()], True, -20)
+
+
+def trumpet():
+    path = 'VSCO-2-CE/Brass/Trumpet/susvib/Sum_SHTrumpet_susvib_%s_v2_rr1.wav'
+    kw = dict(start=.3, loop=1.7, xf=.35, settle=.8, fin=.015)
+    return build('trumpet', [(held, path % s, midi(s, 2), kw) for s in 'F2 A2 C3 D#3 G3 A#3 D4 F4 A4 C5'.split()], True, -21)
+
+
+def clarinet():
+    path = 'VSCO-2-CE/Woodwinds/Clarinet/susLong/DCClar_susLong_%s_v2_rr1_sum.wav'
+    kw = dict(start=.3, loop=2.0, xf=.35, settle=.8, fin=.02)
+    return build('clarinet', [(held, path % s, midi(s, 2), kw) for s in 'D2 F2 A#2 D3 F3 A#3 D4 F4 A#4 D5'.split()], True, -21)
+
+
+def organ():
+    path = "VCSL/Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_%s_rr1.wav"
+    kw = dict(start=.4, loop=2.0, xf=.4, settle=.8, fin=.012)
+    return build('organ', [(held, path % s, midi(s, 2), kw) for s in 'E1 A#1 E2 G#2 C3 E3 G#3 C4 E4 G#4 C5 E5'.split()], True, -22)
+
+
+def vibes():
+    path = 'VCSL/Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_%s_v2_rr1_Main.wav'
+    dur = lambda m: 3.8 if m < 70 else 3 if m < 80 else 2.2
+    return build('vibes', [(struck, path % s, midi(s, 2), dict(dur=dur(midi(s, 2)), cut=.7, how='partial')) for s in 'F2 A2 C3 E3 G3 B3 D4 F4 A4 C5 E5'.split()], True, -21)
+
+
+# ---------- six kits of four sounds, two takes each: the first three in one file, the rest in another ----------
+
+rng = np.random.default_rng(7)
+
+
+def best(path):
+    x = load(path)
+    return x[:, int(np.argmax((x ** 2).sum(0)))]
+
+
+def mic(name, drum, take):
+    return load(f'virtuosity_drums/Samples/{name}/{drum}/{name}_{take}.flac').mean(1)
+
+
+def cut(x, dur, low=30, rel=.4, on=.08):
+    x = highpass(x[:, None], low)[:, 0]
+    e = np.sqrt(np.maximum(uniform_filter1d(x ** 2, 88), 0) + 1e-20)
+    a = max(0, int(np.argmax(e > e.max() * on)) - int(.002 * SR))
+    y = x[a:a + int(dur * SR)].copy()
+    n, t = int(.001 * SR), int(rel * len(y))
+    y[:n] *= fade(n)[:, 0]
+    y[-t:] *= fade(t, False)[:, 0]
+    return y
+
+
+def mix(*pairs):
+    n = min(len(a) for a, _ in pairs)
+    return sum(a[:n] * g for a, g in pairs)
+
+
+def seconds(d):
+    return np.arange(int(d * SR)) / SR
+
+
+def boom(v):
+    x = seconds(.75)
+    f = 46 + 150 * np.exp(-x * 42) + 18 * np.exp(-x * 9)
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x * (5.2 + v))
+    return np.tanh((y + .35 * np.exp(-x * 220) * rng.standard_normal(len(x)) * .5) * 1.5)
+
+
+def snap(v):
+    x = seconds(.34)
+    b = sosfiltfilt(butter(2, [900 / (SR / 2), 5200 / (SR / 2)], 'band', output='sos'), rng.standard_normal(len(x)))
+    e = sum(np.where(x >= d, np.exp(-(x - d) * a), 0) for d, a in ((0, 190), (.0105, 170), (.021, 150), (.031, 17 + v)))
+    return b * e * 1.1 + np.sin(2 * np.pi * (185 * x)) * np.exp(-x * 34) * .5
+
+
+def metal(d, k, v=0):
+    x = seconds(d)
+    y = sum(np.sign(np.sin(2 * np.pi * f * (1 + .002 * v) * x + i)) for i, f in enumerate((263, 400, 421, 474, 587, 845)))
+    return sosfiltfilt(butter(4, 7200 / (SR / 2), 'high', output='sos'), y + rng.standard_normal(len(x)) * 1.2) * np.exp(-x * k)
+
+
+def pack(name, hits):
+    parts, table = [click()[:, 0]], {}
+    pos = len(parts[0])
+    for kit, lane, takes, target in hits:
+        for y in takes:
+            pad = np.repeat(np.concatenate([y, np.zeros(max(0, SR // 2 - len(y)))])[:, None], 2, 1)
+            now = pyln.Meter(SR, block_size=.4).integrated_loudness(pad[:int(.4 * SR) + 1])
+            y = y * min(10 ** ((target - now) / 20), .92 / np.abs(y).max())
+            y[-200:] *= np.linspace(1, 0, 200)
+            table.setdefault(kit, [[] for _ in range(4)])[lane].append([round(pos / SR, 4), round(len(y) / SR, 3)])
+            gap = np.zeros(int(.07 * SR))
+            parts += [y, gap]
+            pos += len(y) + len(gap)
+    encode(name, np.concatenate(parts), 3, [])
+    return table
+
 
 def drums():
-    rng = np.random.default_rng(7)
-
-    def best(path):
-        x = load(path)
-        return x[:, int(np.argmax((x ** 2).sum(0)))]
-
-    def mic(name, drum, take):
-        return load(f'virtuosity_drums/Samples/{name}/{drum}/{name}_{take}.flac').mean(1)
-
-    def cut(x, dur, low=30, rel=.4, on=.08):
-        x = highpass(x[:, None], low)[:, 0]
-        e = np.sqrt(np.maximum(uniform_filter1d(x ** 2, 88), 0) + 1e-20)
-        a = max(0, int(np.argmax(e > e.max() * on)) - int(.002 * SR))
-        y = x[a:a + int(dur * SR)].copy()
-        n, t = int(.001 * SR), int(rel * len(y))
-        y[:n] *= fade(n)[:, 0]
-        y[-t:] *= fade(t, False)[:, 0]
-        return y
-
-    def mix(*pairs):
-        n = min(len(a) for a, _ in pairs)
-        return sum(a[:n] * g for a, g in pairs)
-
-    def seconds(d):
-        return np.arange(int(d * SR)) / SR
-
-    def boom(v):
-        x = seconds(.75)
-        f = 46 + 150 * np.exp(-x * 42) + 18 * np.exp(-x * 9)
-        y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x * (5.2 + v))
-        return np.tanh((y + .35 * np.exp(-x * 220) * rng.standard_normal(len(x)) * .5) * 1.5)
-
-    def snap(v):
-        x = seconds(.34)
-        b = sosfiltfilt(butter(2, [900 / (SR / 2), 5200 / (SR / 2)], 'band', output='sos'), rng.standard_normal(len(x)))
-        e = sum(np.where(x >= d, np.exp(-(x - d) * a), 0) for d, a in ((0, 190), (.0105, 170), (.021, 150), (.031, 17 + v)))
-        return b * e * 1.1 + np.sin(2 * np.pi * (185 * x)) * np.exp(-x * 34) * .5
-
-    def metal(d, k, v=0):
-        x = seconds(d)
-        y = sum(np.sign(np.sin(2 * np.pi * f * (1 + .002 * v) * x + i)) for i, f in enumerate((263, 400, 421, 474, 587, 845)))
-        return sosfiltfilt(butter(4, 7200 / (SR / 2), 'high', output='sos'), y + rng.standard_normal(len(x)) * 1.2) * np.exp(-x * k)
-
     p = 'VCSL/Idiophones/Struck Idiophones/'
     kick = lambda r: mix(*((mic(m, 'kick', f'kick_snoff_vl3_rr{r}'), g) for m, g in (('kickmic', 1), ('oh', 2.2), ('mid', 1))))
     snare = lambda v: mix((mic('snaremic', 'snare', f'snare_center_vl{v}'), .7), (mic('oh', 'snare', f'snare_center_vl{v}'), 1))
@@ -319,20 +376,40 @@ def drums():
         ('volt', 1, [snap(0), snap(2)], -20),
         ('volt', 2, [metal(.09, 48), metal(.09, 44, 1)], -28),
         ('volt', 3, [metal(.42, 9), metal(.42, 8.4, 1)], -27)]
-    parts, table = [click()[:, 0]], {}
-    pos = len(parts[0])
-    for kit, lane, takes, target in hits:
-        for y in takes:
-            pad = np.repeat(np.concatenate([y, np.zeros(max(0, SR // 2 - len(y)))])[:, None], 2, 1)
-            now = pyln.Meter(SR, block_size=.4).integrated_loudness(pad[:int(.4 * SR) + 1])
-            y = y * min(10 ** ((target - now) / 20), .92 / np.abs(y).max())
-            y[-200:] *= np.linspace(1, 0, 200)
-            table.setdefault(kit, [[] for _ in range(4)])[lane].append([round(pos / SR, 4), round(len(y) / SR, 3)])
-            gap = np.zeros(int(.07 * SR))
-            parts += [y, gap]
-            pos += len(y) + len(gap)
-    encode('drums', np.concatenate(parts), 3, [])
-    return table
+    return pack('drums', hits)
+
+
+def dust(kind, v):
+    """a tired tape of a small kit: short, dull and a little crushed"""
+    rng, x = np.random.default_rng([len(kind), v]), seconds({'kick': .4, 'snare': .26, 'hat': .07, 'open': .3}[kind])
+    if kind == 'kick':
+        y = np.sin(2 * np.pi * np.cumsum(52 + 70 * np.exp(-x * 34)) / SR) * np.exp(-x * (9 + v)) + .2 * np.exp(-x * 300) * rng.standard_normal(len(x))
+        top = 1800
+    elif kind == 'snare':
+        y = rng.standard_normal(len(x)) * np.exp(-x * (21 + 2 * v)) + .9 * np.sin(2 * np.pi * 196 * x) * np.exp(-x * 30)
+        top = 4200
+    else:
+        y = sosfiltfilt(butter(2, 5200 / (SR / 2), 'high', output='sos'), rng.standard_normal(len(x))) * np.exp(-x * (60 if kind == 'hat' else 13 + v))
+        top = 8800
+    y = np.round(np.repeat(y[::3], 3)[:len(x)] * 24) / 24  # a third of the sample rate, a few bits
+    return cut(sosfiltfilt(butter(2, top / (SR / 2), output='sos'), np.tanh(1.4 * y)), x[-1], 40, .3)
+
+
+def kits():
+    i, m = 'VCSL/Idiophones/Struck Idiophones/', 'VCSL/Membranophones/Struck Membranophones/'
+    return pack('kits', [
+        ('latin', 0, [cut(best(m + f'Conga/Tumba_HitN_v3_rr{r}_Sum.wav'), .6) for r in (1, 2)], -18),
+        ('latin', 1, [cut(best(m + f'Conga/Quinto_HitN_v3_rr{r}_Sum.wav'), .5, 80) for r in (1, 2)], -19.5),
+        ('latin', 2, [cut(best(i + f'Cabasa/Cabasa1_Hit_rr{r}_Mid.wav'), .2, 1200, .5, .15) for r in (1, 2)], -28),
+        ('latin', 3, [cut(best(i + f'Cowbells/Cowbell1_Normal_v{v}_rr1_Mid.wav'), .5, 300) for v in (2, 3)], -27),
+        ('march', 0, [cut(best(m + f'Bass Drum 1/BDrumNew_hit_v5_rr{r}_Sum.wav'), 1.3, 26, .7) for r in (1, 2)], -17.5),
+        ('march', 1, [cut(best(m + f'Snare Drum, Modern 1/Snare2_HitSN_v7_rr{r}_Mid.wav'), .5, 90) for r in (1, 2)], -20.5),
+        ('march', 2, [cut(best(i + f'Tambourine 1/Tamb1_Hit_v{v}_rr1_Mid.wav'), .4, 500, .6) for v in (1, 2)], -28),
+        ('march', 3, [cut(best(i + f'Suspended Cymbal 1/susCymb1_hit_{v}1.wav'), 2.6, 180, .8) for v in ('mp', 'f')], -27),
+        ('dust', 0, [dust('kick', 0), dust('kick', 1)], -17),
+        ('dust', 1, [dust('snare', 0), dust('snare', 1)], -20.5),
+        ('dust', 2, [dust('hat', 0), dust('hat', 1)], -29),
+        ('dust', 3, [dust('open', 0), dust('open', 1)], -28)])
 
 
 # ---------- the tables inside the page ----------
@@ -350,10 +427,10 @@ def literal(page, name):
 
 def update_page(tables):
     page = open(PAGE, encoding='utf-8').read()
-    sizes = {n: os.path.getsize(os.path.join(OUT, n + '.mp3')) for n in FILES}
+    sizes = {n: os.path.getsize(os.path.join(OUT, n + '.mp3')) for n in FILES if os.path.exists(os.path.join(OUT, n + '.mp3'))}
     for name, new in (('MAP', tables), ('BYTES', sizes)):
         a, b, old = literal(page, name)
-        merged = {n: new.get(n, old.get(n)) for n in FILES}
+        merged = {n: new.get(n, old.get(n)) for n in FILES if n in new or n in old}
         if merged != old:
             page = page[:a] + re.sub(r'"([a-z]\w*)":', r'\1:', json.dumps(merged, separators=(', ', ': '))) + page[b:]
             print('updated', name, 'in docs/index.html')

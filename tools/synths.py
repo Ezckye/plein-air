@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Makes the electronic version of each instrument in docs/sounds, from arithmetic alone.
 
-    python tools/synths.py                all seven
+    python tools/synths.py                all twelve
     python tools/synths.py ebass eflute   only these
 
     epiano    electric piano: a metal bar swinging past a pickup
@@ -12,6 +12,11 @@
     emarimba  a pluck, bright for a moment and gone
     echimes   glass bells
     ebass     a fat bass that closes after the attack
+    eharp     a glassy pluck that rings on, two strings a little apart
+    etrumpet  synth brass: the filter opens as the note swells
+    eclarinet a games console's square wave
+    eorgan    electric organ: nine drawbars and a slowly turning speaker
+    evibes    a music box
 
 Needs ffmpeg and tools/requirements.txt. The files have the same layout as the recorded ones, and the tables
 in docs/index.html are updated in the same way: see tools/sounds.py. Held notes are built so that the
@@ -147,6 +152,23 @@ def echimes(_, m, dur):
     return finish(x * (1 - .1 * rise(.1, .6, t) * (1 - np.cos(2 * np.pi * 5.1 * t)) / 2), .001), m, None
 
 
+def eharp(_, m, dur):
+    t, f = seconds(dur), hz(m)
+    long = 1.5 * 2 ** (-(m - 60) / 26)
+    bite = 1.9 * min(1, 1200 / f) * np.exp(-t / .09)
+    side = [sine(f * 2 ** (c / 1200) * t + bite / (2 * np.pi) * sine(2 * f * t) + .4 * bite / (2 * np.pi) * sine(5 * f * t)) for c in (-4, 4)]
+    x = np.stack([side[0] + .45 * side[1], side[1] + .45 * side[0]], 1) * np.exp(-t / long)[:, None]
+    return finish(x, .001), m, None
+
+
+def evibes(_, m, dur):
+    t, f = seconds(dur), hz(m)
+    long = .95 * 2 ** (-(m - 72) / 26)
+    x = sum(a * sine(r * f * t + p) * np.exp(-t / (long * d)) for r, a, p, d in ((1, 1, 0, 1), (2, .16, .1, .6), (6.27, .34, .3, .16), (17.55, .1, .2, .04)) if r * f < 16000)
+    x += .06 * band(noise(m, len(t)), 2500, 9000) * np.exp(-t / .004)  # the pin letting go
+    return finish(x, .0008), m, None
+
+
 # ---------- held: a start, then a loop ----------
 
 def estrings(_, m, start=.8, loop=2.0):
@@ -193,6 +215,40 @@ def ebass(_, m, start=1.1, loop=1.5):
     return finish(np.tanh(1.6 * x / np.abs(x).max()), .003, 0), 69 + 12 * np.log2(f / 440), (start, start + loop)
 
 
+def etrumpet(_, m, start=.8, loop=2.0):
+    t, f = seconds(start + loop + .02), hz(m)
+    cut = min(11000, 700 + 7.5 * f) * (.22 + .78 * rise(0, .13, t)) * (1 + .35 * np.exp(-((t - .13) / .1) ** 2) * (1 - rise(.4, .75, t)))
+    rng, x = np.random.default_rng(m), np.zeros((len(t), 2))
+    for cents, side in ((-6, -.5), (0, 0), (6, .5)):
+        fi = round(f * 2 ** (cents / 1200) * loop) / loop
+        fall = -45 / 1731 * f * .05 * np.exp(-t / .05) * (1 - rise(.4, .75, t))  # each note scoops up into its pitch
+        x += wave(fi * t + fall + rng.random(), fi, saw, cut, .9)[:, None] * np.cos(np.pi / 4 * (1 + np.array([side, -side])))[None]
+    return finish(x * rise(0, .03, t)[:, None], .002, 0), 69 + 12 * np.log2(round(f * loop) / loop / 440), (start, start + loop)
+
+
+def eclarinet(_, m, start=.6, loop=2.0):
+    t = seconds(start + loop + .02)
+    f = round(hz(m) * loop) / loop
+    turns = f * t + f * 9 / 1731 / (2 * np.pi * 6) * rise(.25, .55, t) * (1 - np.cos(2 * np.pi * 6 * t))
+    x = wave(turns, f, lambda k: np.sin(np.pi * k * .25) / k, 9000, .7)
+    return finish(x * (.72 + .28 * np.exp(-t / .06) * (1 - rise(.3, .55, t))), .002, 0), 69 + 12 * np.log2(f / 440), (start, start + loop)
+
+
+def eorgan(_, m, start=.8, loop=2.0):
+    t = seconds(start + loop + .02)
+    f = round(hz(m) * loop) / loop
+    turn = sine(1.5 * t)  # three turns of the speaker in a loop
+    x = np.zeros((len(t), 2))
+    for r, a in ((.5, .55), (1, 1), (1.5, .5), (2, .55), (3, .28), (4, .22), (6, .07), (8, .09)):
+        g = round(r * f * loop) / loop
+        if g < 15000:
+            for c, s in ((0, 1), (1, -1)):
+                x[:, c] += a * sine(g * t + .11 * r + s * .035 * min(3, r) * turn)
+    x *= 1 + .09 * np.stack([turn, -turn], 1)
+    x += (.5 * sine(2 * f * t) * np.exp(-t / .07) * (1 - rise(.4, .75, t)) + .08 * band(noise(m, len(t)), 1500, 7000) * np.exp(-t / .004))[:, None]
+    return finish(np.tanh(.42 * x), .002, 0), 69 + 12 * np.log2(f / 440), (start, start + loop)
+
+
 # ---------- the files ----------
 
 def smooth_joins(name, table):
@@ -217,6 +273,11 @@ SETS = {  # which notes, whether both channels are the same, and how loud: the s
     'emarimba': (emarimba, range(43, 103, 5), True, -20, lambda m: 1.7 if m < 60 else 1.3 if m < 78 else .9),
     'echimes': (echimes, range(45, 101, 5), True, -21, lambda m: 4.5 if m < 70 else 3.6 if m < 82 else 2.6),
     'ebass': (ebass, range(22, 79, 5), True, -19, None),
+    'eharp': (eharp, range(38, 101, 5), False, -20, lambda m: 4 if m < 58 else 3.2 if m < 72 else 2.2),
+    'etrumpet': (etrumpet, range(41, 101, 5), False, -21, None),
+    'eclarinet': (eclarinet, range(41, 101, 5), True, -23, None),
+    'eorgan': (eorgan, range(36, 101, 5), False, -22, None),
+    'evibes': (evibes, range(41, 101, 5), True, -21, lambda m: 2.6 if m < 66 else 2 if m < 80 else 1.4),
 }
 
 
