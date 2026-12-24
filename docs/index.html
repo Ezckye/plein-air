@@ -540,8 +540,15 @@
           place-items: center;
           flex: none;
         }
-        #pos {
+        #pos,
+        #trans,
+        #panels {
           display: none;
+        }
+        @media (max-width: 899px) {
+          #help {
+            display: none;
+          }
         }
         .ib:disabled {
           opacity: 0.32;
@@ -632,9 +639,16 @@
       </style>
       <header id="bar" class="ui">
         <button id="home" aria-label="Plein Air, back to the title"></button><button id="tune" aria-haspopup="dialog"><span class="it"></span></button
-        ><output id="pos" aria-hidden="true"></output><i class="sp"></i><button id="open" class="ib" aria-label="Open a picture or song" title="Open a picture, MIDI file or recording"></button
+        ><output id="pos" aria-hidden="true"></output
+        ><span id="trans" role="group" aria-label="Transport"
+          ><button id="t-rec" class="ib" aria-pressed="false" aria-label="Record from the keys" title="Record from your keyboard (R)"></button
+          ><button id="t-loop" class="ib" aria-pressed="false" aria-label="Loop the bars on screen" title="Loop the bars on screen (L)"></button
+          ><button id="t-click" class="ib" aria-pressed="false" aria-label="Click on every beat" title="Click on every beat (M)"></button></span
+        ><i class="sp"></i><button id="open" class="ib" aria-label="Open a picture or song" title="Open a picture, MIDI file or recording"></button
         ><button id="undo" class="ib" aria-label="Undo" title="Undo"></button
         ><button id="redo" class="ib" aria-label="Redo" title="Redo"></button
+        ><button id="help" class="ib" aria-label="Help" title="Help and shortcuts (?)"></button
+        ><button id="panels" class="ib" aria-pressed="false" aria-label="Control panel" title="Control panel (P)"></button
         ><button id="studio" class="ib" aria-pressed="false" aria-label="Studio view" title="Studio view: a plain, dark piano roll"></button
         ><button id="mode" class="ib" aria-label="Switch between day and dusk" title="Day or dusk"></button
         ><button id="export" class="btn" aria-haspopup="dialog" aria-label="Export"></button>
@@ -689,6 +703,16 @@
         #rail button.on {
           color: var(--ink);
           font-weight: 600;
+        }
+        #rail .mk {
+          font-weight: 650;
+          color: var(--ink);
+          white-space: nowrap;
+          overflow: visible;
+          text-shadow:
+            0 0 4px var(--page),
+            0 0 4px var(--page),
+            0 0 4px var(--page);
         }
         #rail button:hover {
           background: var(--chip);
@@ -787,6 +811,79 @@
         #say.off {
           opacity: 0;
         }
+        #zoom {
+          position: absolute;
+          z-index: 1;
+          top: 0;
+          display: flex;
+        }
+        #zoom button {
+          flex: 1;
+          display: grid;
+          place-items: center;
+          border-radius: 8px;
+          color: var(--ink);
+        }
+        #zoom button:hover {
+          background: var(--chip);
+        }
+        #zoom button:disabled {
+          opacity: 0.3;
+          background: none;
+          cursor: default;
+        }
+        #zoom svg {
+          width: 18px;
+        }
+        @media (pointer: coarse) {
+          #zoom {
+            display: none;
+          }
+        }
+        #ruler {
+          position: absolute;
+          z-index: 2;
+          cursor: pointer;
+          touch-action: none;
+          border-radius: 5px;
+          background: #fffdf54d;
+        }
+        [data-sky='dusk'] #ruler {
+          background: #121c404d;
+        }
+        .in[data-look='studio'] #ruler {
+          border-radius: 3px;
+          background: #ffffff12;
+        }
+        #rail button {
+          touch-action: none;
+        }
+        #grip {
+          position: absolute;
+          left: -18px;
+          top: -5px;
+          bottom: -5px;
+          width: 36px;
+          cursor: ew-resize;
+          touch-action: none;
+          border-radius: 8px;
+        }
+        #grip::before {
+          content: '';
+          position: absolute;
+          left: 10px;
+          top: 6px;
+          bottom: 1px;
+          width: 16px;
+          background: #1c2218;
+          clip-path: polygon(0 0, 100% 0, 100% 50%, 50% 100%, 0 50%);
+        }
+        [data-sky='dusk'] #grip::before {
+          background: #fff4d6;
+        }
+        .in[data-look='studio'] #grip::before {
+          background: var(--accent);
+        }
         #cset {
           position: absolute;
           z-index: 1;
@@ -800,6 +897,13 @@
         }
       </style>
       <main id="stage" class="ui">
+        <div id="zoom">
+          <button id="farther" aria-label="Show more bars" title="More bars on screen (-)"></button
+          ><button id="nearer" aria-label="Show fewer bars" title="Fewer bars on screen (+)"></button>
+        </div>
+        <div id="ruler">
+          <div id="grip" role="slider" tabindex="0" aria-label="Play bar" aria-valuemin="1" title="Drag to choose where the tune plays from"></div>
+        </div>
         <canvas id="mini" aria-hidden="true"></canvas
         ><canvas id="board" tabindex="0" role="application" aria-label="The canvas" aria-describedby="keys"></canvas
         ><canvas id="fx" aria-hidden="true"></canvas>
@@ -809,7 +913,7 @@
         <p id="say" class="glass off" role="status"></p>
         <p id="keys" class="sr">
           Arrow keys move the brush. Enter paints a note or removes it. Shift with the left and right arrows changes its length. Space plays and
-          stops. S selects notes, K plays them from the letter keys, L loops the bars on screen.
+          stops. S selects notes, K plays them from the letter keys, L loops the bars on screen, and a question mark lists every shortcut.
         </p>
       </main>
 
@@ -1929,6 +2033,338 @@
           }
         }
       </style>
+      <style>
+        /* the control panel, beside the canvas in the studio view */
+        #panel {
+          display: none;
+        }
+        .in[data-look='studio'] :is(#trans, #panels) {
+          display: flex;
+        }
+        .in[data-look='studio'] #panels {
+          display: grid;
+        }
+        @media (max-width: 899px) {
+          .in[data-look='studio'] #trans {
+            display: none;
+          }
+        }
+        .in[data-look='studio'] :is(#trans, #bar) .ib {
+          width: 38px;
+          height: 38px;
+        }
+        .in[data-look='studio'] #trans {
+          margin-left: 6px;
+          gap: 2px;
+        }
+        .in[data-look='studio'] :is(#panels, #trans .ib)[aria-pressed='true'] {
+          color: var(--accent);
+          background: var(--chip);
+        }
+        .in[data-look='studio'] #t-rec {
+          color: #e8604f;
+        }
+        .in[data-look='studio'] #t-rec[aria-pressed='true'] {
+          background: #cf3a2a;
+          color: #fff;
+        }
+        .in[data-look='studio'][data-panel='1'] #panel {
+          display: flex;
+          flex-direction: column;
+          position: absolute;
+          right: 0;
+          width: 324px;
+          max-width: 100%;
+          z-index: 7;
+          background: #232a30;
+          border-left: 1px solid #0008;
+          overflow: hidden auto;
+          scrollbar-width: thin;
+          scrollbar-color: #4a5660 #0000;
+          padding: 0 10px 12px;
+          font-size: 13px;
+        }
+        @media (min-width: 1100px) {
+          .in[data-look='studio'][data-panel='1'] #stage {
+            margin-right: 324px;
+          }
+        }
+        @media (max-width: 1099px) {
+          .in[data-look='studio'][data-panel='1'] #panel {
+            box-shadow: -14px 0 40px #0009;
+          }
+        }
+        #panel > * {
+          flex: none;
+        }
+        #panel :is(.tap, .seg button) {
+          white-space: nowrap;
+        }
+        #panel h3 {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          font-size: 12px;
+          font-weight: 600;
+          color: var(--soft);
+          margin: 12px 0 4px;
+          min-height: 24px;
+        }
+        #panel h3 button {
+          width: 30px;
+          height: 30px;
+          border-radius: 5px;
+          display: grid;
+          place-items: center;
+        }
+        #panel h3 button:hover {
+          background: var(--chip);
+        }
+        #panel .line {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-wrap: wrap;
+          min-height: 38px;
+        }
+        #panel .line > .sp {
+          flex: 1;
+        }
+        #panel :is(.stp button, .tap) {
+          width: 32px;
+          height: 32px;
+        }
+        #panel .line .tap {
+          width: auto;
+          padding: 0 12px;
+          border-radius: 6px;
+          background: var(--chip);
+        }
+        #panel .tap:active {
+          background: var(--accent);
+          color: #1b1408;
+        }
+        #panel .stp b {
+          min-width: 32px;
+          font-size: 17px;
+          color: var(--accent);
+        }
+        #panel .pick select {
+          height: 32px;
+          font-size: 13px;
+          padding: 0 26px 0 10px;
+          max-width: 138px;
+        }
+        #panel .pick svg {
+          top: 6px;
+          right: 4px;
+          width: 18px;
+        }
+        #panel .seg button {
+          height: 28px;
+          min-width: 32px;
+          font-size: 13px;
+          padding: 0 9px;
+        }
+        .chan {
+          display: grid;
+          grid-template-columns: 26px 92px minmax(0, 1fr) 32px 32px 26px;
+          align-items: center;
+          gap: 3px;
+          height: 32px;
+          border-radius: 5px;
+        }
+        .chan.on {
+          background: #35404a;
+        }
+        .chan.off > :nth-child(n + 2):nth-child(-n + 3) {
+          opacity: 0.35;
+        }
+        .chan .led,
+        .chan .so {
+          height: 30px;
+          border-radius: 5px;
+          display: grid;
+          place-items: center;
+          font-size: 11px;
+          font-weight: 700;
+          color: var(--soft);
+        }
+        .chan .led::before {
+          content: '';
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+          background: #4f5a63;
+        }
+        .chan .led[aria-pressed='false']::before {
+          background: #8ed36a;
+        }
+        .chan .led.hit::before {
+          background: #f4ffe9;
+          box-shadow: 0 0 7px 2px #8ed36a;
+        }
+        .chan .so[aria-pressed='true'] {
+          background: var(--accent);
+          color: #1b1408;
+        }
+        .chan .nm {
+          height: 28px;
+          text-align: left;
+          padding: 0 6px 0 9px;
+          border-radius: 4px;
+          background: #323b43;
+          border-left: 4px solid var(--c);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          font-size: 13px;
+        }
+        .chan canvas {
+          width: 100%;
+          height: 26px;
+          border-radius: 3px;
+          background: #191e23;
+          display: block;
+        }
+        .kn {
+          --t: 50;
+          position: relative;
+          width: 28px;
+          height: 28px;
+          margin: 1px auto;
+          border-radius: 50%;
+          cursor: ns-resize;
+          touch-action: none;
+          background: conic-gradient(from 225deg, var(--accent) calc(var(--t) * 2.7deg), #48545e 0 270deg, #0000 0);
+        }
+        .kn.mid {
+          background: conic-gradient(from 225deg, #48545e calc(min(var(--t), 50) * 2.7deg), var(--accent) 0 calc(max(var(--t), 50) * 2.7deg), #48545e 0 270deg, #0000 0);
+        }
+        .kn::before {
+          content: '';
+          position: absolute;
+          inset: 3px;
+          border-radius: 50%;
+          background: #3a444d;
+        }
+        .kn::after {
+          content: '';
+          position: absolute;
+          left: calc(50% - 1px);
+          top: 4px;
+          width: 2px;
+          height: 8px;
+          border-radius: 1px;
+          background: #e9edf0;
+          transform-origin: 1px 10px;
+          rotate: calc(var(--t) * 2.7deg - 135deg);
+        }
+        .dial {
+          display: grid;
+          justify-items: center;
+          gap: 3px;
+          flex: 1;
+          color: var(--soft);
+          font-size: 12px;
+          line-height: 1.2;
+          padding: 4px 0;
+        }
+        .dial .kn {
+          width: 38px;
+          height: 38px;
+        }
+        .dial .kn::after {
+          transform-origin: 1px 15px;
+          height: 10px;
+        }
+        .dial b {
+          color: var(--ink);
+          font-weight: 500;
+          font-variant-numeric: tabular-nums;
+        }
+      </style>
+      <aside id="panel" class="ui" aria-label="Control panel"></aside>
+
+      <style>
+        /* the guided intro: a ring round the place to press, and a card beside it */
+        #ring {
+          position: absolute;
+          z-index: 8;
+          border-radius: 14px;
+          pointer-events: none;
+          box-shadow:
+            0 0 0 3px var(--focus),
+            0 0 0 9999px #0b10143d;
+          transition: all 0.35s cubic-bezier(0.3, 0.8, 0.3, 1);
+        }
+        #tour {
+          position: absolute;
+          z-index: 8;
+          width: 330px;
+          max-width: calc(100% - 24px);
+          border-radius: 20px;
+          padding: 14px 16px 12px;
+          --glass: #f8f4e6fa;
+          transition:
+            left 0.35s cubic-bezier(0.3, 0.8, 0.3, 1),
+            top 0.35s cubic-bezier(0.3, 0.8, 0.3, 1);
+        }
+        [data-sky='dusk'] #tour {
+          --glass: #121c40fa;
+        }
+        .in[data-look='studio'] #tour {
+          --glass: #2a3138;
+          border-radius: 8px;
+        }
+        #tour h2 {
+          font-size: 18px;
+          font-weight: 600;
+          letter-spacing: -0.02em;
+          line-height: 1.25;
+        }
+        #tour p {
+          margin-top: 4px;
+          font-size: 15px;
+          color: var(--soft);
+        }
+        #tour div {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          margin-top: 10px;
+        }
+        #tour small {
+          flex: 1;
+          font-size: 13px;
+          color: var(--soft);
+        }
+        #tour .btn {
+          min-height: 40px;
+          padding: 0 15px;
+          font-size: 15px;
+          border-radius: 11px;
+        }
+        #sheet kbd {
+          font: inherit;
+          font-size: 14px;
+          min-width: 30px;
+          text-align: center;
+          padding: 3px 8px;
+          border-radius: 7px;
+          background: var(--chip);
+          justify-self: end;
+        }
+        #sheet .short {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          gap: 7px 12px;
+          font-size: 15px;
+          align-items: center;
+        }
+      </style>
+      <div id="ring" aria-hidden="true" hidden></div>
+      <section id="tour" class="glass" role="region" aria-label="Guided intro" aria-live="polite" hidden></section>
       <section id="sheet" class="glass" role="dialog" hidden></section>
     </div>
     <script>
@@ -1965,6 +2401,8 @@
           sketch: '<path d="M3.500 17.500c2.500-1 3-9.500 5.500-9.500s1.500 8.500 4 8.500 2.500-6 4.500-6 1.300 3 3 3"/>',
           mix: '<path d="M6 4v7M6 16v4M12 4v2M12 11v9M18 4v9M18 18v2"/><circle cx="6" cy="13.500" r="2.300"/><circle cx="12" cy="8.500" r="2.300"/><circle cx="18" cy="15.500" r="2.300"/>',
           open: '<path d="M4 18V6.500A1.500 1.500 0 0 1 5.500 5H10l2 2.500h6.500A1.500 1.500 0 0 1 20 9v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18zM12 16.500v-5M9.700 13.600l2.300-2.300 2.300 2.300"/>',
+          help: '<circle cx="12" cy="12" r="8"/><path d="M9.800 9.800a2.300 2.300 0 1 1 3.300 2.100c-.8.4-1.100.9-1.100 1.700"/><circle class="f" cx="12" cy="16.200" r="1"/>',
+          panel: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M14 5v14"/><circle class="f" cx="17" cy="9" r="1.200"/><circle class="f" cx="17" cy="14" r="1.200"/>',
           loop: '<path d="M7 7h9.500A3.500 3.500 0 0 1 20 10.500v.500M17 17H7.500A3.500 3.500 0 0 1 4 13.500V13M9.500 4.500 7 7l2.500 2.500M14.500 14.500 17 17l-2.500 2.500"/>',
           select: '<path d="M5 8.500V6a1 1 0 0 1 1-1h2.500M15.500 5H18a1 1 0 0 1 1 1v2.500M19 15.500V18a1 1 0 0 1-1 1h-2.500M8.500 19H6a1 1 0 0 1-1-1v-2.500"/><rect class="f" x="8.500" y="10" width="7" height="4" rx="1.500"/>',
           keys: '<rect x="4" y="5.500" width="16" height="13" rx="2"/><path d="M9.300 12.500v6M14.700 12.500v6"/><path class="f" d="M7.800 5.500h3v7h-3zM13.200 5.500h3v7h-3z"/>',
@@ -2375,6 +2813,7 @@
           kit: 'kit',
           notes: [],
           hits: [],
+          marks: [], // bars where a named part begins
           ch: Array(8).fill(null),
           cs: { i: 'strings', p: 'held', x: 0 },
           mix: freshMix()
@@ -2421,6 +2860,15 @@
             .slice(0, FULL)
             .map(n => ({ d: N(n.d, 0, 3, -1), t: N(n.t, 0, T - 1, -1), v: N(n.v, 0, 2, 1) }))
             .filter(n => n.d >= 0 && n.t >= 0);
+          s.marks = [
+            ...new Map(
+              (Array.isArray(o.marks) ? o.marks : [])
+                .filter(m => Number.isInteger(m?.b) && m.b >= 0 && m.b < s.bars)
+                .map(m => ({ b: m.b, n: String(m.n ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 24) }))
+                .filter(m => m.n)
+                .map(m => [m.b, m])
+            ).values()
+          ].sort((a, b) => a.b - b.b);
           s.ch = Array.from({ length: s.bars * 2 }, (_, i) => {
             const c = o.ch?.[i];
             return Number.isInteger(c) && c >= 1 && c <= 7 ? c : typeof c === 'string' && Object.hasOwn(BDEF, c) ? c : null;
@@ -2476,7 +2924,7 @@
             title: 'Open Field',
             own: 1,
             by: 'Piano, harp and flute in D major',
-            set: { key: 2, scale: 'major', bpm: 92, bars: 24, air: 0.5, kit: 'hand', cs: { i: 'guitar', p: 'roll', x: 0 } },
+            set: { key: 2, scale: 'major', bpm: 92, bars: 24, air: 0.5, kit: 'hand', cs: { i: 'guitar', p: 'roll', x: 0 }, marks: [{ b: 0, n: 'Opening' }, { b: 8, n: 'Middle' }, { b: 16, n: 'Return' }] },
             mix: { chords: { v: 0.74 }, strings: { v: 0.66 }, drums: { v: 0.7 }, piano: { v: 0.86 }, harp: { v: 0.84 }, chimes: { v: 0.92 } },
             ch: '1 5 6 4 1 5 4/5 1 6 3 4 1 2 5 4 5 1 5 6 4 1 5 4/5 1',
             n: {
@@ -2514,7 +2962,7 @@
             title: 'Street Lamps',
             own: 1,
             by: 'Vibes, guitar and organ in A minor, best at dusk',
-            set: { key: 9, scale: 'mpenta', bpm: 82, bars: 16, div: 4, swing: 0.45, air: 0.55, kit: 'volt', cs: { i: 'organ', p: 'held', x: 1 } },
+            set: { key: 9, scale: 'mpenta', bpm: 82, bars: 16, div: 4, swing: 0.45, air: 0.55, kit: 'volt', cs: { i: 'organ', p: 'held', x: 1 }, marks: [{ b: 0, n: 'Lamps' }, { b: 4, n: 'Answer' }, { b: 8, n: 'Guitar' }, { b: 12, n: 'Lamps' }] },
             mix: { chords: { v: 0.46 }, vibes: { v: 0.9, d: 0.25 }, guitar: { v: 0.86, d: 0.3 }, drums: { v: 0.62 }, bass: { v: 0.76 } },
             ch: '1 4 7 3 1 4 7 3 6 7 3 1 1 4 7 3',
             n: {
@@ -2712,7 +3160,7 @@
           {
             title: 'Ode to Joy',
             by: 'Ludwig van Beethoven, 1824. Strings, trumpet and organ in D major',
-            set: { key: 2, scale: 'major', bpm: 116, bars: 24, air: 0.45, kit: 'march', cs: { i: 'organ', p: 'held', x: 0 } },
+            set: { key: 2, scale: 'major', bpm: 116, bars: 24, air: 0.45, kit: 'march', cs: { i: 'organ', p: 'held', x: 0 }, marks: [{ b: 0, n: 'Strings' }, { b: 8, n: 'Trumpet' }, { b: 16, n: 'Everyone' }] },
             mix: { chords: { v: 0.5 }, strings: { v: 0.84 }, trumpet: { v: 0.86 }, flute: { v: 0.6 }, clarinet: { v: 0.6 }, drums: { v: 0.6 } },
             ch: '1 5 1 5 1 5 1 5/1 5/1 5/1 5/1 2M/5 1 5 1 5/1 5/1 5/1 5/1 2M/5 1 5 1 5/1',
             n: {
@@ -2806,7 +3254,7 @@
           {
             title: 'Waltz of the Flowers',
             by: 'Pyotr Ilyich Tchaikovsky, 1892. Trumpet, clarinet, strings and harp in D major',
-            set: { key: 2, scale: 'major', bpm: 172, beats: 3, bars: 96, div: 4, air: 0.55, kit: 'march', cs: { i: 'strings', p: 'held', x: 0 } },
+            set: { key: 2, scale: 'major', bpm: 172, beats: 3, bars: 96, div: 4, air: 0.55, kit: 'march', cs: { i: 'strings', p: 'held', x: 0 }, marks: [{ b: 0, n: 'Intro' }, { b: 4, n: 'Horns' }, { b: 20, n: 'Clarinet' }, { b: 36, n: 'Strings' }, { b: 52, n: 'Everyone' }, { b: 68, n: 'Turn' }, { b: 72, n: 'Horns again' }, { b: 88, n: 'Finale' }] },
             mix: { chords: { m: 1 }, trumpet: { v: 0.82 }, clarinet: { v: 0.74 }, flute: { v: 0.72 }, strings: { v: 0.9 }, harp: { v: 0.62, o: -1 }, chimes: { v: 0.6 }, bass: { v: 0.8 }, drums: { v: 0.46 } },
             ch: '1 1 1 1 1 7 1 1 1 7 1 1 5 - 2 2 2 2 - - 1 7 1 1 1 7 1 6 3 - 3 - 3 1 5 3 1 5 2 5 4 3 1 1 1 3 2 5 4m 2 b7 5 1 5 2 5 4 3 1 1 1 3 2 5 ' +
               '4m 2 b7 5 1 - 5 7 1 7 1 1 1 7 1 1 5 - 2 2 2 2 3 1 4 1 4 1 1 1 5 1',
@@ -2900,7 +3348,7 @@
           {
             title: 'In the Hall of the Mountain King',
             by: 'Edvard Grieg, 1875. Clarinet, trumpet, strings and marching drums in B minor',
-            set: { key: 11, scale: 'minor', bpm: 138, bars: 24, air: 0.3, kit: 'march', cs: { i: 'strings', p: 'held', x: 0 } },
+            set: { key: 11, scale: 'minor', bpm: 138, bars: 24, air: 0.3, kit: 'march', cs: { i: 'strings', p: 'held', x: 0 }, marks: [{ b: 0, n: 'Tiptoe' }, { b: 8, n: 'Closer' }, { b: 16, n: 'Chase' }] },
             mix: { chords: { m: 1 }, clarinet: { v: 0.8 }, trumpet: { v: 0.84 }, strings: { v: 0.74 }, chimes: { v: 0.6 }, bass: { v: 0.84 }, drums: { v: 0.62 } },
             ch: '1 1 1 3 5M 5M 5M 5M 1 1 1 3 5M 5M 5M 5M 1 1 1 3 5M 5M 5M 5M',
             n: {
@@ -3838,9 +4286,14 @@
         };
         function setLoop(a, b) {
           steady(() => (loop = a == null ? null : { a, b }));
+          transport();
           drawRail();
           frameSoon();
         }
+        // Where the play bar was put. The tune starts there, and the bar comes back there when it stops.
+        let head = 0,
+          tug = null; // the play bar while it is being dragged: { t, x, over, next }
+        const startAt = () => (loop && (head < loop.a * BT() || head >= loop.b * BT()) ? loop.a * BT() : head);
         const P = { on: false, pos: 0, k: 0, a: 0, timer: 0 },
           spt = () => 60 / S.bpm / TPB,
           timeAt = n => P.a + (warp(n) - warp(P.k)) * spt();
@@ -3887,7 +4340,7 @@
             P.pos++;
           }
         }
-        async function play(from = loop ? loop.a * BT() : 0, lead = 0) {
+        async function play(from = startAt(), lead = 0) {
           wake();
           const ids = need(),
             btn = $('#play');
@@ -3932,6 +4385,10 @@
           P.on = false;
           clearInterval(P.timer);
           if (jam.rec) endTake();
+          hush();
+          transport();
+        }
+        function hush() {
           const t = ctx.currentTime;
           for (const v of G.live)
             try {
@@ -3940,7 +4397,27 @@
               v.src.stop(t + 0.35);
             } catch {}
           G.live = [];
-          transport();
+        }
+        // Puts the play bar at a step. A tune that is playing carries on from there.
+        function seek(t) {
+          head = clamp(Math.round(t / stepT()) * stepT(), 0, total() - stepT());
+          if (loop && (head < loop.a * BT() || head >= loop.b * BT())) {
+            setLoop();
+            say('Outside the loop, so the loop is off', 1800);
+          }
+          if (P.on && !jam.rec) {
+            hush();
+            P.pos = P.k = P.first = head;
+            P.a = ctx.currentTime + 0.06;
+            seen = -1;
+            intro = false;
+            view.free = false;
+            pump();
+          }
+          const b = Math.floor(head / BT());
+          if (b < view.to || b >= view.to + view.n) goto(Math.floor(b / view.n) * view.n, true);
+          dirty = true;
+          frameSoon();
         }
         // Changing speed or length mid-tune keeps the place.
         function steady(fn) {
@@ -4243,6 +4720,7 @@
           size = 1,
           wiping = false,
           selecting = false,
+          zoom = 0, // bars on screen, or 0 for as many as are comfortable
           dirty = true,
           intro = false,
           order = [],
@@ -4264,17 +4742,21 @@
             gw = W - gx - (small ? 8 : 24) - sr,
             rail = small ? 26 : 32,
             chh = small ? 36 : 44,
-            gy = rail + (small ? 6 : 8),
+            rul = H < 330 ? 13 : small ? 16 : 18, // the strip that holds the play bar's handle
+            gy = rail + rul + (small ? 3 : 4),
             free = H - gy - chh - 6 - (small ? 6 : 10),
             lh = clamp(free / (R + 4), clamp(H / 19, 15, small ? 20 : 24), small ? 30 : 36),
             rh = (free - 4 * lh) / R,
             cy = gy + R * rh + 3,
             dy = cy + chh + 3,
             sp = S.beats * S.div,
-            fit = Math.floor(gw / ((small ? 20.5 : 22) * sp)),
-            n = fit >= S.bars ? S.bars : [8, 4, 2, 1].find(k => k <= Math.max(1, fit));
+            fit = Math.floor(gw / ((small ? 20.5 : flat() ? 15 : 22) * sp)),
+            auto = fit >= S.bars ? S.bars : [8, 4, 2, 1].find(k => k <= Math.max(1, fit)),
+            // however far out, a chord can still be pressed and a step still be told from the next
+            most = Math.max(1, auto, Math.min(Math.floor(gw / 34), Math.floor(gw / (3.2 * sp)))),
+            n = zoom ? Math.min(zoom, most, S.bars) : auto;
           const per = [1, 2, 4, 8, 16, 32].find(k => (gw / S.bars) * k >= 20) || 64;
-          L = { W, H, D, R, small, per, gx, gw, rail, gy, rh, cy, chh, dy, lh, sp, sw: gw / (n * sp), bw: gw / n, rows: rowsOf() };
+          L = { W, H, D, R, small, per, most, gx, gw, rail, rul, gy, rh, cy, chh, dy, lh, sp, sw: gw / (n * sp), bw: gw / n, rows: rowsOf() };
           view.n = n;
           view.to = clamp(Math.round(view.to), 0, Math.max(0, S.bars - n));
           view.off = clamp(view.off, 0, Math.max(0, S.bars - n));
@@ -4297,7 +4779,12 @@
             width: gx - sl - (small ? 4 : 14) + 'px',
             height: chh + 'px'
           });
+          Object.assign($('#ruler').style, { left: gx + 'px', width: gw + 'px', top: rail + 2 + 'px', height: rul + 'px' });
           $('#say').style.top = gy + 8 + 'px';
+          Object.assign($('#zoom').style, { left: sl + (small ? 0 : 4) + 'px', width: gx - sl - (small ? 4 : 10) + 'px', height: rail + 'px' });
+          $('#nearer').disabled = n <= 1;
+          $('#farther').disabled = n >= Math.min(most, S.bars);
+          Object.assign($('#panel').style, { top: stage.offsetTop + 'px', height: H + 'px' });
           const hzS = stage.offsetTop + dy - 2,
             hzT = horizon(),
             set = (k, v) => root.style.setProperty(k, Math.round(v));
@@ -4436,6 +4923,18 @@
           g.beginPath();
           g.rect(gx - 1, 0, gw + 2, L.H);
           g.clip();
+          g.textAlign = 'left';
+          g.textBaseline = 'middle';
+          g.font = '500 11px -apple-system,BlinkMacSystemFont,Inter,sans-serif';
+          for (let i = Math.floor(view.off) * S.beats; i <= (view.off + view.n) * S.beats; i++) {
+            const x = gx + (i / S.beats - view.off) * L.bw,
+              b = i / S.beats,
+              bar = !(i % S.beats);
+            if (!bar && L.bw / S.beats < 7) continue;
+            g.fillStyle = `rgba(${ink},${bar ? 0.8 : 0.4})`;
+            g.fillRect(x - 0.5, gy - (bar ? 11 : 7), 1, bar ? 8 : 4);
+            if (bar && view.n < S.bars && !(b % (L.bw < 26 ? 4 : 1))) g.fillText(b + 1, x + 10, L.rail + 2 + L.rul / 2);
+          }
           if (flat()) {
             // the black keys' rows are darker, as on every piano roll, and every other beat of the drums is lighter
             g.fillStyle = '#262d33';
@@ -4490,6 +4989,7 @@
             const x = Math.round((gx + (i / L.sp - view.off) * L.bw) * 2) / 2,
               bar = i % L.sp === 0,
               bt = i % S.div === 0;
+            if (!bt && L.sw < 9) continue;
             line(x, gy, x, bottom, flat() ? (bar ? '190,205,215' : '0,0,0') : ink, bar ? 0.42 : bt ? 0.17 : 0.07, bar ? 1.4 : 1);
             line(x, dy, x, dy + 4 * lh, flat() ? '0,0,0' : '255,248,226', bar ? 0.4 : bt ? 0.17 : 0.07, bar ? 1.4 : 1);
           }
@@ -4623,13 +5123,18 @@
           let more = false;
           const w = where(),
             T = total(),
-            cur = w < 0 ? -1 : inTune(w);
+            cur = w < 0 ? -1 : inTune(w),
+            at = tug ? tug.t : cur >= 0 ? cur : P.on ? (P.first ?? head) : startAt(); // where the bar is drawn
+          if (tug?.x != null) {
+            pull(now);
+            more = true;
+          }
           if (P.on && cur >= 0) {
             more = true;
             const look = inTune(w + 0.14 / spt()),
               bar = Math.floor((P.on && act ? cur : look) / BT());
             if (view.free && bar >= view.to && bar < view.to + view.n) view.free = false;
-            if (!act && !view.free && (bar < view.to || bar >= view.to + view.n)) goto(Math.floor(bar / view.n) * view.n, true);
+            if (!act && !tug && !view.free && (bar < view.to || bar >= view.to + view.n)) goto(Math.floor(bar / view.n) * view.n, true);
             const from = seen < 0 ? (P.first ?? 0) - 1 : seen,
               z0 = loop ? loop.a * BT() : 0,
               z1 = loop ? loop.b * BT() : T,
@@ -4638,10 +5143,14 @@
               for (const n of order)
                 if (hit(n.t) && audible(PARTS[n.p].id)) {
                   flashes.push({ n, at: now });
+                  lights(PARTS[n.p].id);
                   const b = dab(n);
                   if (b.x >= L.gx - 2 && b.x < L.gx + L.gw) spark(b.x + 4, b.y + b.h / 2, PARTS[n.p].c[dusk()][1], n.v + 2);
                 }
-              for (const h of S.hits) if (hit(h.t) && audible('drums')) flashes.push({ h, at: now });
+              for (const h of S.hits) if (hit(h.t) && audible('drums')) {
+                  flashes.push({ h, at: now });
+                  lights('drums');
+                }
             }
             if (intro && w >= (P.first ?? 0) + T - 0.5) intro = false;
             seen = cur;
@@ -4702,11 +5211,15 @@
                 g.fillStyle = q;
                 g.fillRect(x - r, b.y + b.h / 2 - r, r * 2, r * 2);
               }
+          }
+          if (isIn()) {
+            const x = X(at);
             if (x >= L.gx - 1 && x <= L.gx + L.gw + 1) {
+              g.globalAlpha = P.on || tug ? 1 : 0.6;
               g.strokeStyle = flat() ? '#ffa646' : m ? 'rgba(255,244,214,.92)' : 'rgba(28,34,24,.72)';
               g.lineWidth = 1.8;
               g.beginPath();
-              g.moveTo(x, L.gy);
+              g.moveTo(x, L.gy - 3);
               g.lineTo(x, L.gy + L.R * L.rh);
               g.stroke();
               g.strokeStyle = 'rgba(255,244,214,.92)';
@@ -4714,10 +5227,12 @@
               g.moveTo(x, L.dy);
               g.lineTo(x, L.dy + 4 * L.lh);
               g.stroke();
+              g.globalAlpha = 1;
             }
-            const rx = L.gx + (cur / T) * L.gw;
+            const rx = L.gx + (at / T) * L.gw;
             g.fillStyle = m ? '#fff4d6' : '#1c2218';
             g.fillRect(rx - 1, 2, 2, L.rail - 4);
+            putGrip(at, x);
           }
           flashes = flashes.filter(f => {
             const k = 1 - (now - f.at) / (f.n ? 300 : 240);
@@ -4787,8 +5302,109 @@
           if (act?.tip) bubble(g, act.tip);
           light(cur);
           pulse(cur);
-          if (flat()) clock(cur);
+          if (flat()) clock(at);
           if (more) frameSoon();
+        }
+        /* The play bar: its handle, the strip it runs along, and the overview, where a drag reaches the whole tune. */
+        const grip = $('#grip');
+        function putGrip(t, x) {
+          const out = x < L.gx - 1 || x > L.gx + L.gw + 1;
+          if (grip.hidden !== out) grip.hidden = out;
+          if (!out) grip.style.transform = `translateX(${(x - L.gx).toFixed(1)}px)`;
+          const b = Math.floor(t / BT()) + 1;
+          if (grip.bar === b && P.on) return; // a playing tune need not tell every step
+          grip.bar = b;
+          grip.setAttribute('aria-valuemax', S.bars);
+          grip.setAttribute('aria-valuenow', b);
+          grip.setAttribute('aria-valuetext', `Bar ${b}, beat ${Math.floor((t % BT()) / TPB) + 1}`);
+        }
+        // the beat under a pointer, or the step with Shift
+        function under2(e, over) {
+          const r = board.getBoundingClientRect(),
+            u = e.shiftKey ? stepT() : TPB,
+            k = (e.clientX - r.left - L.gx) / L.gw,
+            t = (over ? k * S.bars : view.off + k * view.n) * BT();
+          return clamp(Math.round(t / u) * u, over ? 0 : Math.ceil(view.off) * BT(), total() - u);
+        }
+        // Held at either end of the strip, the canvas moves on.
+        function pull(now) {
+          const d = tug.x > L.gx + L.gw - 14 ? 1 : tug.x < L.gx + 4 ? -1 : 0,
+            to = clamp(view.to + d, 0, S.bars - view.n);
+          if (!d || tug.over || to === view.to || now < (tug.next || 0)) return;
+          tug.next = now + 240;
+          goto(to, true);
+          tug.t = d > 0 ? Math.min((to + view.n) * BT(), total()) - TPB : to * BT();
+        }
+        function dragBar(from, over) {
+          let id = null,
+            x0 = 0,
+            quiet = 0;
+          const put = e => {
+            tug = { ...tug, t: under2(e, over), x: e.clientX - board.getBoundingClientRect().left, over };
+            frameSoon();
+          };
+          from.addEventListener('pointerdown', e => {
+            if (e.button || id != null || jam.rec) return;
+            id = e.pointerId;
+            x0 = e.clientX;
+            if (over) return; // a press on the overview still opens the bar under it; only a drag moves the play bar
+            from.setPointerCapture(id);
+            put(e);
+          });
+          from.addEventListener('pointermove', e => {
+            if (e.pointerId !== id) return;
+            if (!tug) {
+              if (Math.abs(e.clientX - x0) < 6) return;
+              from.setPointerCapture(id);
+            }
+            put(e);
+          });
+          for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'])
+            from.addEventListener(t, e => {
+              if (e.pointerId !== id) return;
+              id = null;
+              const to = tug?.t;
+              tug = null;
+              if (to == null) return;
+              quiet = over ? performance.now() : 0;
+              if (t === 'pointerup') seek(to);
+              document.activeElement?.blur(); // so that Space plays, and does not press what was dragged
+              frameSoon();
+            });
+          from.addEventListener(
+            'click',
+            e => {
+              if (quiet && performance.now() - quiet < 80) e.stopPropagation();
+              quiet = 0;
+            },
+            true
+          );
+        }
+        dragBar($('#ruler'), false);
+        dragBar($('#rail'), true);
+        grip.addEventListener('keydown', e => {
+          const now = P.on ? inTune(Math.max(0, where())) : head,
+            to = {
+              ArrowRight: now + TPB,
+              ArrowUp: now + TPB,
+              ArrowLeft: now - TPB,
+              ArrowDown: now - TPB,
+              PageUp: now + BT(),
+              PageDown: now - BT(),
+              Home: 0,
+              End: (S.bars - 1) * BT()
+            }[e.key];
+          if (to == null || jam.rec) return;
+          e.preventDefault();
+          e.stopPropagation();
+          seek(Math.round(to / TPB) * TPB);
+        });
+        function hop(d) {
+          if (jam.rec) return;
+          const now = P.on ? inTune(Math.max(0, where())) : head,
+            b = now / BT();
+          // back goes to the start of this bar first, unless it has only just begun
+          seek((d > 0 ? Math.floor(b) + 1 : Math.ceil(b - 0.3) - 1) * BT());
         }
         function ghost(g, h) {
           g.globalAlpha = 0.5;
@@ -4832,7 +5448,7 @@
         }
         // bar, beat and step, then minutes and seconds
         function clock(cur) {
-          const t = cur < 0 ? Math.round(view.to) * BT() : cur,
+          const t = cur,
             sec = Math.floor(warp(t) * spt()),
             x = `${String(Math.floor(t / BT()) + 1).padStart(3)}.${Math.floor((t % BT()) / TPB) + 1}.${Math.floor((t % TPB) / stepT()) + 1}  ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`,
             e = $('#pos');
@@ -4849,8 +5465,20 @@
           for (const c of $('#chords div').children) c.classList.toggle('now', +c.dataset.i === i && !c.classList.contains('none'));
           lit = i;
         }
+        // Nearer or farther by a power of two, keeping what is in the middle in the middle.
+        function zoomBy(d) {
+          const top = Math.min(L.most, S.bars),
+            to = d < 0 ? 2 ** Math.ceil(Math.log2(view.n) - 1) : Math.min(top, 2 ** Math.floor(Math.log2(view.n) + 1)),
+            n = clamp(to, 1, top);
+          if (n === view.n) return;
+          const mid = P.on && !view.free ? inTune(Math.max(0, where())) / BT() : view.to + view.n / 2;
+          zoom = n;
+          view.off = view.to = clamp(Math.round((mid - n / 2) / Math.min(n, 4)) * Math.min(n, 4), 0, Math.max(0, S.bars - n));
+          layout();
+        }
         function goto(b, auto) {
           view.to = clamp(b, 0, Math.max(0, S.bars - view.n));
+          rack();
           if (!auto) view.free = P.on;
           railOn();
           frameSoon();
@@ -4905,6 +5533,7 @@
           drawRail();
           $('#undo').disabled = !undoing.length;
           $('#redo').disabled = !redoing.length;
+          rack();
           frameSoon();
         }
         function swap(from, to) {
@@ -4935,7 +5564,7 @@
               refresh();
             }
             const xs = [...fingers.values()].map(f => f.x);
-            act = { type: 'pan', x: (xs[0] + xs[1]) / 2, off: view.off };
+            act = { type: 'pan', x: (xs[0] + xs[1]) / 2, off: view.off, gap: Math.abs(xs[0] - xs[1]) };
             return;
           }
           if (act || (e.button > 0 && e.button !== 2)) return;
@@ -5001,6 +5630,24 @@
             hear(brush, L.rows[q.row], size);
           }
         }
+        // What the brush adds above the note it paints: nothing, the octave, or a chord made of every other row.
+        let stamp = 0;
+        const STAMPS = [
+          [0, 'One note'],
+          [1, 'Octave'],
+          [2, 'Chord']
+        ];
+        function stacked(s) {
+          if (!stamp) return [];
+          if (stamp === 1) return s + 12 <= 24 ? [s + 12] : [];
+          const i = L.rows.indexOf(s);
+          return (S.scale === 'chrom' ? [s + 4, s + 7] : [L.rows[i + 2], L.rows[i + 4]]).filter(x => x != null && x <= 24);
+        }
+        function setStamp(v) {
+          stamp = v;
+          say(['The brush paints one note', 'The brush adds the octave above', 'The brush paints chords'][v], 1600);
+          rack();
+        }
         // In each column the note is the row the brush crosses at the middle, so a slanted stroke gives the run you drew. Moving straight up or down changes the note under the brush.
         function paintAt(q) {
           const { cols, last, at } = act,
@@ -5030,7 +5677,7 @@
               act.at = { x: q.x, y: q.y, d };
             }
           }
-          if (sound) hear(brush, L.rows[cols.get(q.step)], size, 0.5);
+          if (sound) [L.rows[cols.get(q.step)], ...stacked(L.rows[cols.get(q.step)])].forEach(s => hear(brush, s, size, 0.5));
           act.last = q;
           tip(q, L.rows[cols.get(q.step)]);
           if (!sound) {
@@ -5045,6 +5692,9 @@
             if (p && p.s === s && p.t + p.l === step * u) p.l += u;
             else ns.push({ p: brush, t: step * u, l: u, s, v: size });
           }
+          if (stamp)
+            for (const n of ns.slice())
+              for (const x of stacked(n.s)) if (!ns.some(m => m.s === x && m.t < n.t + n.l && m.t + m.l > n.t)) ns.push({ ...n, s: x });
           S.notes = act.base.filter(n => !(n.p === brush && ns.some(m => m.s === n.s && m.t < n.t + n.l && m.t + m.l > n.t))).concat(ns);
           stale();
           sortNotes();
@@ -5174,7 +5824,13 @@
             fingers.set(e.pointerId, q);
             if (act.type === 'pan') {
               const xs = [...fingers.values()].map(f => f.x),
-                x = xs.reduce((a, b) => a + b) / xs.length;
+                x = xs.reduce((a, b) => a + b) / xs.length,
+                gap = Math.abs(xs[0] - (xs[1] ?? xs[0]));
+              if (xs.length > 1 && Math.max(gap, act.gap) > 60 && (gap > act.gap * 1.6 || gap < act.gap / 1.6)) {
+                zoomBy(gap > act.gap ? -1 : 1);
+                Object.assign(act, { gap, x, off: view.off });
+                continue;
+              }
               view.off = view.to = clamp(act.off - (x - act.x) / L.bw, 0, Math.max(0, S.bars - view.n));
               dirty = true;
               frameSoon();
@@ -5269,6 +5925,16 @@
         stage.addEventListener(
           'wheel',
           e => {
+            if (e.ctrlKey || e.metaKey) {
+              // a pinch on a trackpad arrives as a wheel with Ctrl
+              e.preventDefault();
+              stage.z = (stage.z || 0) + e.deltaY;
+              if (Math.abs(stage.z) > 40) {
+                zoomBy(stage.z);
+                stage.z = 0;
+              }
+              return;
+            }
             const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
             if (!d || view.n >= S.bars) return;
             e.preventDefault();
@@ -5377,7 +6043,9 @@
           const wide = (L.gw / S.bars) * L.per,
             every = wide >= 34 || S.bars <= 8 ? 1 : wide >= 17 && L.per === 1 ? 4 : 2;
           [...rail.children].forEach((x, i) => {
-            x.textContent = i % every ? '' : i * L.per + 1;
+            const m = S.marks.find(m => m.b >= i * L.per && m.b < (i + 1) * L.per);
+            x.classList.toggle('mk', !!m);
+            x.textContent = m ? m.n : i % every || S.marks.some(m => m.b < i * L.per && i * L.per - m.b < (m.n.length * 7 + 12) / (L.gw / S.bars)) ? '' : i * L.per + 1;
             x.style.paddingLeft = S.bars > 8 ? '4px' : '';
           });
           railOn();
@@ -5409,6 +6077,279 @@
             x.classList.toggle('on', on && S.bars > view.n);
             on ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current');
           });
+        }
+
+        /* ---------- the control panel: every channel at once, for the studio view ---------- */
+        let rackOf = '', // what the panel was built for; it is rebuilt when that changes, and only brought up to date otherwise
+          keepUp = [];
+        // A knob: drag up or down, use the arrow keys, or press twice for its usual place.
+        function knob(label, get, set, usual, text, lo = 0) {
+          const span = 100 - lo,
+            k = el('div', { class: 'kn' + (lo ? ' mid' : ''), role: 'slider', tabindex: 0, 'aria-label': label, 'aria-valuemin': lo, 'aria-valuemax': 100, title: label });
+          let from = null,
+            shown = null;
+          const show = () => {
+              const v = Math.round(get() * 100);
+              if (v === shown) return;
+              shown = v;
+              k.style.setProperty('--t', ((v - lo) * 100) / span);
+              k.setAttribute('aria-valuenow', v);
+              k.setAttribute('aria-valuetext', text(v / 100));
+            },
+            put = v => {
+              live(() => set(clamp(Math.round(v), lo, 100) / 100));
+              show();
+              remix();
+            };
+          k.addEventListener('pointerdown', e => {
+            k.setPointerCapture(e.pointerId);
+            from = { y: e.clientY, v: get() * 100 };
+          });
+          k.addEventListener('pointermove', e => {
+            if (!from) return;
+            put(from.v + ((from.y - e.clientY) * span) / (e.shiftKey ? 700 : 170));
+            say(`${label}: ${text(get())}`, 900);
+          });
+          for (const t of ['pointerup', 'pointercancel'])
+            k.addEventListener(t, () => {
+              from = null;
+              settle();
+            });
+          k.addEventListener('dblclick', () => {
+            put(usual * 100);
+            settle();
+          });
+          k.addEventListener('keydown', e => {
+            const d = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5, PageUp: 20, PageDown: -20 }[e.key];
+            if (!d) return;
+            e.preventDefault();
+            put(get() * 100 + d);
+            settle();
+          });
+          keepUp.push(show);
+          show();
+          return k;
+        }
+        const pct = v => Math.round(v * 100) + '%',
+          sideOf = v => (Math.abs(v) < 0.02 ? 'Middle' : `${Math.abs(Math.round(v * 100))}% ${v < 0 ? 'left' : 'right'}`),
+          busName = b => PARTS[PI[b]]?.name ?? (b === 'chords' ? 'Chords' : 'Drums');
+        const taps = [];
+        function tap() {
+          const now = performance.now();
+          if (now - taps.at(-1) > 2000) taps.length = 0;
+          taps.push(now);
+          if (taps.length > 6) taps.shift();
+          if (taps.length < 3) {
+            say('Keep tapping the beat', 1400);
+            return;
+          }
+          setTempo(Math.round(6e4 / ((now - taps[0]) / (taps.length - 1))));
+        }
+        function setTempo(v) {
+          steady(() => edit(() => (S.bpm = clamp(v, 40, 220))));
+          if (G) mixdown(G, ctx.currentTime);
+          labels();
+        }
+        // The notes of one channel in the bars on screen
+        function tiny(c, b) {
+          const g = c.getContext('2d'),
+            W = c.width,
+            H = c.height,
+            a = Math.round(view.to) * BT(),
+            T = view.n * BT(),
+            i = PI[b];
+          g.clearRect(0, 0, W, H);
+          if (b === 'drums')
+            for (const h of S.hits) {
+              if (h.t < a || h.t >= a + T) continue;
+              g.fillStyle = LANES[h.d][1][0];
+              g.fillRect(((h.t - a) / T) * W, 6 + h.d * 11, Math.max(2, W / T), 8);
+            }
+          else if (b === 'chords') {
+            g.fillStyle = '#7d8a94';
+            for (const s of spans()) if (s.t >= a && s.t < a + T) g.fillRect(((s.t - a) / T) * W + 1, H / 2 - 4, (s.l / T) * W - 2, 8);
+          } else {
+            g.fillStyle = PARTS[i].c[1][0];
+            for (const n of S.notes) if (n.p === i && n.t < a + T && n.t + n.l > a) g.fillRect(((n.t - a) / T) * W, (1 - n.s / 24) * (H - 8) + 2, Math.max(2, (n.l / T) * W - 1), 4);
+          }
+        }
+        const rackOn = () => flat() && root.dataset.panel === '1';
+        function rack() {
+          if (!rackOn()) return;
+          const id = [brush, S.key, S.scale, S.div, S.kit, stamp, S.mix[PARTS[brush].id].o, S.mix[PARTS[brush].id].e, minorish()].join();
+          if (id === rackOf) {
+            keepUp.forEach(f => f());
+            return;
+          }
+          rackOf = id;
+          keepUp = [];
+          const box = $('#panel'),
+            top = box.scrollTop,
+            had = [...box.querySelectorAll('button,select,.kn')].indexOf(document.activeElement),
+            dial = (label, ...a) => {
+              const k = knob(label, ...a),
+                out = el('b'),
+                show = () => (out.textContent = a[3](a[0]()));
+              keepUp.push(show);
+              show();
+              return el('div', { class: 'dial' }, k, out, label.replace(/^.*, /, '').replace(/^./, c => c.toUpperCase()));
+            },
+            me = PARTS[brush].id,
+            m = b => S.mix[b],
+            bpm = el('b'),
+            step = d => () => setTempo(S.bpm + d);
+          keepUp.push(() => (bpm.textContent = S.bpm));
+          bpm.textContent = S.bpm;
+          box.replaceChildren(
+            el('h3', {}, 'Song', el('button', { 'aria-label': 'Close the control panel', onclick: () => setPanel(false) }, ic('x'))),
+            el(
+              'div',
+              { class: 'line' },
+              el('span', { class: 'stp' }, el('button', { 'aria-label': 'Slower', onclick: step(-1) }, ic('minus')), bpm, el('button', { 'aria-label': 'Faster', onclick: step(1) }, ic('plus'))),
+              'bpm',
+              el('i', { class: 'sp' }),
+              el('button', { class: 'tap', title: 'Tap three times or more, in time', onclick: tap }, 'Tap tempo')
+            ),
+            el(
+              'div',
+              { class: 'line' },
+              pick('p-key', 'Key', MAJ.map((_, k) => [k, keyName(k)]), S.key, v => {
+                edit(() => (S.key = +v));
+                whole();
+              }),
+              pick('p-scale', 'Scale', Object.entries(SCALES).map(([k, v]) => [k, v[0]]), S.scale, setScale),
+            ),
+            el(
+              'div',
+              { class: 'line' },
+              el('span', { style: 'color:var(--soft)' }, 'Steps in a beat'),
+              el('i', { class: 'sp' }),
+              seg(
+                'Steps in a beat',
+                [2, 3, 4].map(v => [v, String(v)]),
+                S.div,
+                v => {
+                  edit(() => (S.div = v));
+                  whole();
+                }
+              )
+            ),
+            el(
+              'div',
+              { class: 'line' },
+              dial('Swing', () => S.swing, v => steady(() => (S.swing = v)), 0, pct),
+              dial('Room', () => S.air, v => (S.air = v), 0.45, pct),
+              el('i', { style: 'flex:2' })
+            ),
+            el('div', { class: 'line' }, el('span', { style: 'color:var(--soft)' }, 'Brush paints'), el('i', { class: 'sp' }), seg('Brush paints', STAMPS, stamp, setStamp)),
+            el('h3', {}, 'Channels', el('span', { style: 'font-weight:400' }, 'Place, volume')),
+            ...BUSES.map(b => {
+              const i = PI[b],
+                led = el('button', {
+                  class: 'led',
+                  'data-b': b,
+                  'aria-label': `Mute ${busName(b)}`,
+                  title: 'On or muted',
+                  onclick: () => {
+                    edit(() => (m(b).m ^= 1));
+                    remix();
+                    freshen();
+                  }
+                }),
+                so = el(
+                  'button',
+                  {
+                    class: 'so',
+                    'aria-label': `Hear only ${busName(b)}`,
+                    title: 'Hear only this',
+                    onclick: () => {
+                      edit(() => (m(b).s ^= 1));
+                      remix();
+                      freshen();
+                    }
+                  },
+                  'S'
+                ),
+                c = el('canvas', { width: 180, height: 52, 'aria-hidden': 'true' }),
+                line = el(
+                  'div',
+                  { class: 'chan' + (i === brush ? ' on' : '') },
+                  led,
+                  el(
+                    'button',
+                    { class: 'nm', style: `--c:${i != null ? PARTS[i].c[1][0] : b === 'drums' ? LANES[0][1][0] : '#7d8a94'}`, title: i != null ? 'Paint with this' : 'Open in the mixer', onclick: () => (i != null ? take2(i) : mixSheet({ focus: '#v-' + b })) },
+                    busName(b)
+                  ),
+                  c,
+                  knob(`${busName(b)}, place`, () => m(b).p, v => (m(b).p = v), place(b), sideOf, -100),
+                  knob(`${busName(b)}, volume`, () => m(b).v, v => (m(b).v = v), b === 'chords' ? 0.68 : 0.8, pct),
+                  so
+                ),
+                show = () => {
+                  led.setAttribute('aria-pressed', String(!!m(b).m));
+                  so.setAttribute('aria-pressed', String(!!m(b).s));
+                  line.classList.toggle('off', !audible(b));
+                  tiny(c, b);
+                };
+              keepUp.push(show);
+              show();
+              return line;
+            }),
+            el('h3', {}, PARTS[brush].name),
+            el(
+              'div',
+              { class: 'line' },
+              dial(`${PARTS[brush].name}, echo`, () => m(me).d, v => (m(me).d = v), 0, pct),
+              dial(`${PARTS[brush].name}, tone`, () => m(me).f, v => (m(me).f = v), 1, v => (v > 0.99 ? 'Open' : pct(v))),
+              el(
+                'span',
+                { style: 'display:grid;gap:4px;justify-items:end' },
+                seg(
+                  'Octave',
+                  [
+                    [-1, 'Lower'],
+                    [0, 'Normal'],
+                    [1, 'Higher']
+                  ],
+                  m(me).o,
+                  v => {
+                    edit(() => (m(me).o = v));
+                    hear(brush, 12);
+                  }
+                ),
+                seg(
+                  'Sound',
+                  [
+                    [0, 'Acoustic'],
+                    [1, 'Electronic']
+                  ],
+                  m(me).e,
+                  v => electrify([me], v, true)
+                )
+              )
+            )
+          );
+          box.scrollTop = top;
+          if (had >= 0) box.querySelectorAll('button,select,.kn')[had]?.focus({ preventScroll: true });
+        }
+        function setPanel(on, quiet) {
+          root.dataset.panel = on ? '1' : '';
+          $('#panels').setAttribute('aria-pressed', String(on));
+          if (!quiet) {
+            store.panel = on ? 1 : 0;
+            stash();
+          }
+          rackOf = '';
+          if (S) layout();
+          rack();
+        }
+        // the lights beside the channels, while the tune plays
+        function lights(b) {
+          const e = rackOn() && $(`#panel .led[data-b=${b}]`);
+          if (!e) return;
+          e.classList.add('hit');
+          clearTimeout(e.t);
+          e.t = setTimeout(() => e.classList.remove('hit'), 110);
         }
 
         /* ---------- selecting: a box around notes, then move, copy or change them together ---------- */
@@ -5489,6 +6430,30 @@
             S.notes.push(...add.filter(a => !S.notes.some(n => n.p === a.p && n.s === a.s && n.t < a.t + a.l && n.t + n.l > a.t)));
           });
           say(S.notes.length > was ? 'A second voice, two rows above' : 'There is no room above for a second voice', 1800);
+        }
+        function chop() {
+          const u = stepT();
+          act2(ns =>
+            ns.forEach(n => {
+              const k = Math.floor(n.l / u);
+              if (k < 2) return;
+              for (let i = 1; i < k; i++) {
+                const x = { ...n, t: n.t + i * u, l: i === k - 1 ? n.l - i * u : u };
+                S.notes.push(x);
+                chosen.add(x);
+              }
+              n.l = u;
+            })
+          );
+        }
+        function reverse() {
+          act2(() => {
+            const all = [...chosen],
+              len = x => x.l || stepT(),
+              a = Math.min(...all.map(x => x.t)),
+              z = Math.max(...all.map(x => x.t + len(x)));
+            all.forEach(x => (x.t = a + z - x.t - len(x)));
+          });
         }
         const reach = list => {
           let a = Infinity,
@@ -5572,6 +6537,8 @@
             b('minus', 'Softer', 'Softer', () => louder(-1), !n),
             b('plus', 'Louder', 'Louder', () => louder(1), !n),
             b('note', 'Harmony', 'Adds a second voice, two rows above', harmony, !notes.length),
+            b('wipe', 'Chop', 'Cuts long notes into single steps', chop, !notes.some(x => x.l > stepT())),
+            b('undo', 'Reverse', 'Plays them backwards', reverse, n < 2),
             b('code', 'Repeat', 'Copies them right after themselves (Ctrl or Cmd D)', duplicate, !n),
             b('box', 'Copy', 'Copy (Ctrl or Cmd C)', copy2, !n),
             b('open', 'Paste', 'Puts what you copied in the first bar on screen (Ctrl or Cmd V)', paste, !clip),
@@ -5640,6 +6607,7 @@
           $('#tools').hidden = on;
           $('#jam').hidden = !on;
           jamBar();
+          transport();
           layout();
           if (on) board.focus({ preventScroll: true });
         }
@@ -5649,7 +6617,7 @@
           $('#jam').replaceChildren(
             el(
               'button',
-              { class: 'tl rec', 'aria-pressed': String(jam.rec), title: 'Records what you play into the tune (R)', onclick: () => (jam.rec ? endTake() : beginTake()) },
+              { class: 'tl rec', 'aria-pressed': String(jam.rec), title: 'Records what you play into the tune', onclick: () => (jam.rec ? endTake() : beginTake()) },
               ic('rec'),
               jam.rec ? 'Stop' : 'Record'
             ),
@@ -5680,7 +6648,8 @@
         async function beginTake() {
           if (P.on || waiting) stop();
           intro = false;
-          const from = loop ? loop.a * BT() : Math.round(view.to) * BT();
+          const b = Math.floor(head / BT()),
+            from = loop ? loop.a * BT() : (b >= view.to && b < view.to + view.n ? b : Math.round(view.to)) * BT();
           jam.rec = true;
           jam.before = snap();
           jamBar();
@@ -6083,6 +7052,7 @@
                   )
                 )
               ),
+              row('Brush paints', seg('Brush paints', STAMPS, stamp, setStamp)),
               row('Beats in a bar', stepper('beats', S.beats, 2, 7, setBeats)),
               row(
                 'Steps in a beat',
@@ -6169,6 +7139,7 @@
               S.notes.forEach(x => (x.l = Math.min(x.l, n * B - x.t)));
               S.hits = S.hits.filter(x => x.t < n * B);
               S.ch = Array.from({ length: n * 2 }, (_, i) => S.ch[i] ?? null);
+              S.marks = S.marks.filter(m => m.b < n);
             })
           );
           whole();
@@ -6239,7 +7210,7 @@
         const isE = b => (b === 'drums' ? +(S.kit === 'volt') : S.mix[b].e);
         let wood = 'kit'; // the drum kit to go back to
         // Acoustic or electronic, for one part or for all of them.
-        function electrify(buses, on) {
+        function electrify(buses, on, quiet) {
           pump(0.6); // repainting every stroke can hold up a slow phone, so the next notes are lined up first
           edit(() => {
             for (const b of buses)
@@ -6251,7 +7222,7 @@
           });
           labels();
           remix();
-          mixSheet({ stay: 1 });
+          if (!quiet || panel?.kind === 'mix') mixSheet({ stay: 1 });
           const all = buses.length > 1,
             b = all ? PARTS[brush].id : buses[0],
             ids = b === 'drums' ? [kitFile()] : [sound(b === 'chords' ? S.cs.i : b, b), ...(all ? need() : [])],
@@ -6667,6 +7638,10 @@
               ),
             all = Array.from({ length: S.bars }, (_, i) => [i, i + 1]),
             it = n > 1 ? 'them' : 'it',
+            mark = S.marks.find(m => m.b === a),
+            // the named part these bars lie in, from its name to the next one
+            part = S.marks.findLast(m => m.b <= a),
+            partEnd = part && (S.marks.find(m => m.b > part.b)?.b ?? S.bars) - 1,
             shift = (from, by) => {
               for (const x of [...S.notes, ...S.hits]) if (x.t >= from) x.t += by;
             },
@@ -6679,6 +7654,7 @@
                     hs = copy ? S.hits.filter(inside).map(x => ({ ...x, t: x.t - t0 + to * B })) : [],
                     c = copy ? S.ch.slice(a * 2, z * 2 + 2) : Array(n * 2).fill(null);
                   shift(to * B, n * B);
+                  S.marks.forEach(m => (m.b += m.b >= to ? n : 0));
                   S.bars += n;
                   S.notes.push(...ns);
                   S.hits.push(...hs);
@@ -6704,6 +7680,35 @@
                     )
                   )
                 : null,
+              part && (a !== part.b || z !== partEnd)
+                ? el('button', { class: 'chip', style: 'margin:0 0 8px', onclick: () => barSheet(part.b, partEnd, where, { stay: 1 }) }, `All of ${part.n}, ${part.b + 1} to ${partEnd + 1}`)
+                : null,
+              el(
+                'div',
+                { class: 'field' },
+                el('input', {
+                  id: 'partname',
+                  maxlength: 24,
+                  value: mark?.n || '',
+                  placeholder: 'Name the part that starts here',
+                  'aria-label': `Name of the part that starts at bar ${a + 1}`,
+                  oninput: e =>
+                    live(() => {
+                      const n = e.target.value.trim();
+                      S.marks = S.marks.filter(m => m.b !== a);
+                      if (n) S.marks.push({ b: a, n });
+                      S.marks.sort((a, b) => a.b - b.b);
+                      strip();
+                    }),
+                  onchange: settle,
+                  onkeydown: e => {
+                    if (e.key === 'Enter') {
+                      settle();
+                      closeSheet(true);
+                    }
+                  }
+                })
+              ),
               el(
                 'div',
                 { class: 'list' },
@@ -6711,7 +7716,8 @@
                   stop();
                   view.free = false;
                   if (loop && (a < loop.a || a >= loop.b)) setLoop();
-                  play(t0);
+                  head = t0;
+                  play();
                 }),
                 item(looped ? 'Stop looping' : `Loop ${it}`, 'loop', () => {
                   if (looped) {
@@ -6748,9 +7754,12 @@
                           if (x.t < t0) x.l = Math.min(x.l, t0 - x.t);
                         });
                         shift(t1, -n * B);
+                        S.marks = S.marks.filter(m => m.b < a || m.b > z);
+                        S.marks.forEach(m => (m.b -= m.b > z ? n : 0));
                         S.bars -= n;
                         S.ch.splice(a * 2, n * 2);
                         if (loop && loop.b > S.bars) loop = null;
+          head = clamp(Math.round(head / stepT()) * stepT(), 0, total() - stepT());
                       })
                     );
                     whole();
@@ -6843,6 +7852,7 @@
                   ic('open'),
                   el('span', {}, el('b', {}, 'Open a picture or song'), el('small', {}, 'A photo, a MIDI file, or a recording'))
                 ),
+                el('button', { class: 'item a', onclick: () => helpSheet() }, ic('help'), el('span', {}, el('b', {}, 'Help'), el('small', {}, 'A guided intro, and the shortcuts'))),
                 brought && brought.id === store.cur
                   ? el('button', { class: 'item a', onclick: () => bringSheet() }, ic('mix'), el('span', {}, el('b', {}, 'Change how the file was read')))
                   : null,
@@ -7099,6 +8109,7 @@
               }
             }
           }
+          sketched++;
           edit(() => {
             const a = b0 * B,
               z = b1 * B;
@@ -8351,7 +9362,8 @@
               trk([
                 [0, 0, [255, 3, ...vl(str(S.title).length), ...str(S.title)]],
                 [0, 0, [255, 81, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255]],
-                [0, 0, [255, 88, 4, S.beats, 2, 24, 8]]
+                [0, 0, [255, 88, 4, S.beats, 2, 24, 8]],
+                ...S.marks.map(m => [at(m.b * BT()), 0, [255, 6, ...vl(str(m.n).length), ...str(m.n)]])
               ])
             ],
             tracks = {};
@@ -8702,6 +9714,8 @@
               store.cur = store.tunes[o.cur] && !store.tunes[o.cur].gone ? o.cur : null;
               store.sky = o.sky;
               store.look = o.look;
+              store.toured = o.toured;
+              store.panel = o.panel;
             }
           } catch {}
         }
@@ -8805,6 +9819,7 @@
         function begin2(s, go) {
           stop();
           loop = null;
+          head = 0;
           intro = false;
           store.cur = null;
           S = clean(s);
@@ -8826,6 +9841,7 @@
           if (!t || t.gone) return;
           stop();
           loop = null;
+          head = 0;
           intro = false;
           store.cur = id;
           S = clean(t.s);
@@ -8879,6 +9895,7 @@
             b.firstChild.replaceWith(blob(i, 58, 38, e));
             b.setAttribute('aria-label', PARTS[i].name + (e ? ', electronic' : ''));
           });
+          rack();
           frameSoon();
         };
         function palette() {
@@ -8922,6 +9939,7 @@
             })
             .catch(() => {});
           if (panel?.kind === 'mix') mixSheet({ stay: 1 });
+          rack();
           sortNotes();
           dirty = true;
           frameSoon();
@@ -9005,7 +10023,15 @@
           dirty = true;
           frameSoon();
         }
+        function loopView() {
+          const a = Math.round(view.to);
+          loop ? setLoop() : setLoop(a, Math.min(S.bars, a + view.n));
+          say(loop ? `Bars ${loop.a + 1} to ${loop.b} go round` : 'The whole tune plays', 1800);
+        }
         function transport() {
+          $('#t-rec').setAttribute('aria-pressed', String(jam.rec));
+          $('#t-click').setAttribute('aria-pressed', String(jam.click));
+          $('#t-loop').setAttribute('aria-pressed', String(!!loop));
           $('#play').replaceChildren(el('i', { class: 'ring' }), ic(P.on ? 'stop' : 'play'));
           $('#play').setAttribute('aria-label', P.on ? 'Stop' : 'Play');
           const q = $('#sheet .pl');
@@ -9022,6 +10048,7 @@
         }
         function whole() {
           if (loop && loop.b > S.bars) loop = null;
+          head = clamp(Math.round(head / stepT()) * stepT(), 0, total() - stepT());
           chosen.clear();
           actions();
           sortNotes();
@@ -9057,6 +10084,10 @@
             typing = f.matches?.('input:not([type=range]),textarea,select');
           if (e.key === 'Escape' && panel) {
             closeSheet(true);
+            return;
+          }
+          if (e.key === 'Escape' && tour) {
+            endTour();
             return;
           }
           if (!isIn() || typing) return;
@@ -9115,11 +10146,16 @@
           else if (e.key === 's') setSelect(!selecting);
           else if (e.key === 'k') setJam(!jam.on);
           else if (e.key === 'v') $('#studio').click();
-          else if (e.key === 'l') {
-            const a = Math.round(view.to);
-            loop ? setLoop() : setLoop(a, Math.min(S.bars, a + view.n));
-            say(loop ? `Bars ${loop.a + 1} to ${loop.b} go round` : 'The whole tune plays', 1800);
-          }
+          else if (e.key === 'l') loopView();
+          else if (e.key === ',' || e.key === '.') hop(e.key === '.' ? 1 : -1);
+          else if (e.key === 'Home') seek(0);
+          else if (e.key === 'c') setStamp((stamp + 1) % 3);
+          else if (e.key === 'm') $('#t-click').click();
+          else if (e.key === 'r') $('#t-rec').click();
+          else if (e.key === 'p' && flat()) $('#panels').click();
+          else if (e.key === '+' || e.key === '=') zoomBy(-1);
+          else if (e.key === '-') zoomBy(1);
+          else if (e.key === '?') helpSheet();
           else if (e.key === '[' || e.key === ']') {
             size = clamp(size + (e.key === ']' ? 1 : -1), 0, 2);
             sizes();
@@ -9165,10 +10201,41 @@
           }
           if (!S) return;
           sprites = new Map();
+          rackOf = '';
           layout();
           palette();
           freshen();
+          rack();
         }
+        $('#t-rec').append(ic('rec'));
+        $('#t-loop').append(ic('loop'));
+        $('#t-click').append(ic('click'));
+        $('#panels').append(ic('panel'));
+        $('#help').append(ic('help'));
+        $('#nearer').append(ic('plus'));
+        $('#farther').append(ic('minus'));
+        $('#nearer').onclick = () => zoomBy(-1);
+        $('#farther').onclick = () => zoomBy(1);
+        $('#panels').onclick = () => setPanel(root.dataset.panel !== '1');
+        $('#help').onclick = () => helpSheet();
+        $('#t-loop').onclick = () => loopView();
+        $('#t-click').onclick = () => {
+          jam.click = !jam.click;
+          jamBar();
+          transport();
+        };
+        $('#t-rec').onclick = () => {
+          if (jam.rec) endTake();
+          else {
+            setJam(true);
+            beginTake();
+          }
+        };
+        // A button that was clicked lets go of the keyboard, so that Space plays instead of pressing it again.
+        app.addEventListener('click', e => {
+          const b = e.detail && e.target.closest('#bar button, #zoom button, #tools button, #palette button, #panel button');
+          if (b && document.activeElement === b) b.blur();
+        });
         $('#studio').append(ic('grid'));
         $('#studio').onclick = () => {
           const on = root.dataset.look !== 'studio';
@@ -9232,6 +10299,193 @@
           $('#dot1').style.transform = `translateY(${h(0)}px)`;
           $('#dot2').style.transform = `translateY(${h(1)}px)`;
         }
+        /* ---------- the guided intro: seven things to do, each done on the canvas itself ---------- */
+        let tour = null;
+        const near2 = (...ids) => () => {
+            // the smallest box round these elements
+            const r = ids.map(i => $(i).getBoundingClientRect()).filter(r => r.width);
+            return [Math.min(...r.map(r => r.left)), Math.min(...r.map(r => r.top)), Math.max(...r.map(r => r.right)), Math.max(...r.map(r => r.bottom))];
+          },
+          onStage = f => () => {
+            const r = stage.getBoundingClientRect(),
+              [x, y, w, h] = f();
+            return [r.left + x, r.top + y, r.left + x + w, r.top + y + h];
+          },
+          STEPS = [
+            {
+              t: 'Paint a note',
+              p: 'Drag across the sky. Higher is a higher note, and a longer stroke holds it longer.',
+              at: onStage(() => [L.gx, L.gy, L.gw, L.R * L.rh]),
+              start: () => S.notes.length,
+              done: n => !act && S.notes.length > n
+            },
+            { t: 'Pick another instrument', p: 'Each colour is one. Choose it, then paint with it.', at: near2('#palette'), start: () => brush, done: b => brush !== b },
+            {
+              t: 'Give a bar its chord',
+              p: 'Press a plus and choose one. The rows that fit it light up, so you can see what will sound right.',
+              at: near2('#chords'),
+              start: () => S.ch.filter(c => c != null).length,
+              done: n => S.ch.filter(c => c != null).length > n
+            },
+            {
+              t: 'Add a beat',
+              p: 'Tap in the field. Each row is one drum.',
+              at: onStage(() => [L.gx, L.dy, L.gw, L.lh * 4]),
+              start: () => S.hits.length,
+              done: n => !act && S.hits.length > n
+            },
+            { t: 'Listen', p: 'It goes round until you stop it. Drag the marker above the canvas to hear it from another place.', at: near2('#play'), start: () => 0, done: () => P.on },
+            {
+              t: 'Stuck? Let it improvise',
+              p: 'Sketch writes a line for the instrument in your hand, over your chords.',
+              at: near2('#sketch'),
+              start: () => sketched,
+              done: n => sketched > n
+            },
+            {
+              t: 'That is all you need',
+              p: 'Your tune saves itself. Its name, at the top, opens your tunes and the examples. The grid button swaps the painting for a studio with a control panel.',
+              at: near2('#tune')
+            }
+          ];
+        let sketched = 0;
+        function card(title, text, count, ...buttons) {
+          const c = $('#tour');
+          c.replaceChildren(el('h2', {}, title), el('p', {}, text), el('div', {}, el('small', {}, count), ...buttons));
+          c.hidden = false;
+        }
+        function putTour() {
+          if (!tour) return;
+          const c = $('#tour'),
+            a = app.getBoundingClientRect(),
+            w = c.offsetWidth,
+            h = c.offsetHeight;
+          if (tour.offer) {
+            c.style.left = (a.width - w) / 2 + 'px';
+            c.style.top = stage.offsetTop + L.gy + 14 + 'px';
+            return;
+          }
+          const r = STEPS[tour.i].at(),
+            x0 = r[0] - a.left - 5,
+            y0 = r[1] - a.top - 5,
+            x1 = r[2] - a.left + 5,
+            y1 = r[3] - a.top + 5,
+            tall = y1 - y0 > a.height * 0.4;
+          Object.assign($('#ring').style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' });
+          c.style.left = clamp((x0 + x1) / 2 - w / 2, 12, a.width - w - 12) + 'px';
+          // beside the ring; for the sky itself, below it, where the card hides nothing that is being pressed
+          c.style.top = clamp(tall ? y1 + 10 : y0 - h - 12 > 50 ? y0 - h - 12 : y1 + 12, 50, a.height - h - 10) + 'px';
+        }
+        function stepTo(i) {
+          if (i >= STEPS.length) {
+            endTour();
+            return;
+          }
+          const s = STEPS[i];
+          tour = { i, from: s.start?.() };
+          card(
+            s.t,
+            s.p,
+            `${i + 1} of ${STEPS.length}`,
+            s.done ? el('button', { class: 'btn quiet', onclick: () => endTour() }, 'Leave') : null,
+            el('button', { class: 'btn' + (s.done ? ' quiet' : ''), onclick: () => stepTo(i + 1) }, s.done ? 'Skip' : 'Start painting')
+          );
+          $('#ring').hidden = false;
+          say('');
+          putTour();
+        }
+        function startTour() {
+          closeSheet();
+          setSelect(false);
+          setJam(false);
+          if (!isIn()) enter(true);
+          store.toured = 1;
+          stash();
+          if (S.notes.length || S.hits.length || S.ch.some(c => c != null)) begin2(blank());
+          stepTo(0);
+        }
+        function endTour() {
+          const was = tour;
+          tour = null;
+          $('#tour').hidden = $('#ring').hidden = true;
+          if (was) {
+            store.toured = 1;
+            stash();
+            if (!was.offer) board.focus({ preventScroll: true });
+          }
+        }
+        // Asked once, and only of someone who has no tunes here yet.
+        function offerTour() {
+          if (store.toured || tour || !isIn() || Object.values(store.tunes).filter(t => !t.gone).length > 1) return;
+          tour = { offer: true };
+          card(
+            'First time here?',
+            'Make a short tune in a minute, one step at a time.',
+            '',
+            el('button', { class: 'btn quiet', onclick: () => endTour() }, 'Not now'),
+            el('button', { class: 'btn', onclick: startTour }, 'Show me')
+          );
+          putTour();
+        }
+        setInterval(() => {
+          if (!tour) return;
+          if (!isIn()) {
+            endTour();
+            return;
+          }
+          if (tour.offer) return;
+          $('#ring').hidden = !!panel;
+          $('#tour').hidden = !!panel;
+          const s = STEPS[tour.i];
+          if (!panel && s.done?.(tour.from) && !tour.moving) {
+            tour.moving = true;
+            const t = tour;
+            setTimeout(() => tour === t && stepTo(t.i + 1), 650);
+          } else if (!panel) putTour();
+        }, 160);
+        board.addEventListener('pointerdown', () => tour?.offer && endTour()); // whoever starts painting has answered
+        const SHORT = [
+          ['Play or stop', 'Space'],
+          ['Choose an instrument', '1 to 0'],
+          ['Quieter or louder brush', '[ ]'],
+          ['One note, octave or chord', 'C'],
+          ['Wipe', 'E'],
+          ['Select notes', 'S'],
+          ['Play from the letters', 'K'],
+          ['Record', 'R'],
+          ['Move the play bar by a bar', ', .'],
+          ['Play bar to the start', 'Home'],
+          ['Loop the bars on screen', 'L'],
+          ['Click on every beat', 'M'],
+          ['More or fewer bars on screen', '- +'],
+          ['Studio view', 'V'],
+          ['Control panel, in the studio view', 'P'],
+          ['Undo', 'Ctrl or Cmd Z']
+        ];
+        function helpSheet(o) {
+          openSheet(
+            'help',
+            'Help',
+            [
+              el(
+                'div',
+                { class: 'list' },
+                el(
+                  'button',
+                  { class: 'item a', id: 'showme', onclick: startTour },
+                  ic('play'),
+                  el('span', {}, el('b', {}, 'Show me around'), el('small', {}, 'Seven short steps on a blank canvas. Your tune stays saved.'))
+                )
+              ),
+              el('h3', {}, 'Shortcuts'),
+              el('div', { class: 'short' }, SHORT.flatMap(([t, k]) => [el('span', {}, t), el('kbd', {}, k)])),
+              el('h3', {}, 'On the canvas'),
+              el('p', { class: 'note', style: 'margin:0' }, 'Tap a note to take it off. Drag one to change its length and pitch, with Shift to move it. Drag the marker on the strip above the canvas to choose where the tune plays from, or drag along the overview to reach any bar. Two fingers slide the canvas, and pinching shows more or fewer bars. Press a bar at the top to loop, name, copy or remove it.')
+            ],
+            $('#help').offsetWidth ? $('#help') : $('#tune'),
+            { down: 1, light: 1, ...o }
+          );
+        }
         function enter(go) {
           if (isIn()) return;
           root.classList.add('in');
@@ -9241,6 +10495,7 @@
           setTimeout(() => {
             $('#mark').classList.remove('go');
             layout();
+            offerTour();
           }, 1250);
           board.focus({ preventScroll: true });
         }
@@ -9285,6 +10540,7 @@
           );
         }
         $('#home').onclick = () => {
+          endTour();
           stop();
           closeSheet();
           root.classList.remove('in');
@@ -9310,6 +10566,7 @@
           }
           S ??= make(TUNES[0]);
           setSky(store.sky || viewerSky());
+          setPanel(store.panel ?? app.clientWidth >= 1100, true);
           setLook(store.look === 'studio' ? 'studio' : 'painting');
           sizes();
           if (back) root.classList.add('in');
