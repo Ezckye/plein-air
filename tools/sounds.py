@@ -26,7 +26,8 @@ from scipy.signal import butter, fftconvolve, resample_poly, sosfiltfilt
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT, PAGE = os.path.join(ROOT, 'docs', 'sounds'), os.path.join(ROOT, 'docs', 'index.html')
 SR = 44100
-TUNED = ['piano', 'guitar', 'strings', 'flute', 'marimba', 'chimes', 'bass', 'harp', 'trumpet', 'clarinet', 'organ', 'vibes']
+TUNED = ['piano', 'guitar', 'strings', 'flute', 'marimba', 'chimes', 'bass', 'harp', 'trumpet', 'clarinet', 'organ', 'vibes',
+         'violin', 'horn', 'oboe', 'sax', 'harmonica', 'pizz', 'harpsi', 'kalimba']
 ORDER = TUNED + ['drums', 'kits']
 FILES = ORDER + ['e' + n for n in TUNED]  # tools/synths.py makes the second lot, the electronic versions
 PC = {n: i for i, n in enumerate('C C# D D# E F F# G G# A A# B'.split())} | {'eb': 3, 'gb': 6, 'a': 9, 'c': 0}
@@ -286,6 +287,57 @@ def vibes():
     path = 'VCSL/Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_%s_v2_rr1_Main.wav'
     dur = lambda m: 3.8 if m < 70 else 3 if m < 80 else 2.2
     return build('vibes', [(struck, path % s, midi(s, 2), dict(dur=dur(midi(s, 2)), cut=.7, how='partial')) for s in 'F2 A2 C3 E3 G3 B3 D4 F4 A4 C5 E5'.split()], True, -21)
+
+
+def violin():
+    path = 'VSCO-2-CE/Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_%s_f.wav'
+    kw = dict(start=.35, loop=1.9, xf=.35, settle=.8, fin=.03)
+    return build('violin', [(held, path % s, midi(s, 1), kw) for s in 'G3 C4 E4 G4 A4 C5 E5 G5 A5 C6 E6 G6 C7'.split()], True, -22)
+
+
+def horn():
+    path = 'VSCO-2-CE/Brass/F Horn/sus/MOHorn_sus_%s_v2_1.wav'
+    kw = dict(start=.3, loop=1.9, xf=.35, settle=.8, fin=.02)
+    top = [(held, f'VSCO-2-CE/Brass/F Horn/sus/MOHorn_sus_{s}_v1_1.wav', midi(s, 2), kw) for s in ('D4', 'F4')]
+    return build('horn', [(held, path % s, midi(s, 2), kw) for s in 'C1 D#1 G1 A#1 D2 F2 A2 C3'.split()] + top, True, -21)
+
+
+def oboe():
+    path = 'VSCO-2-CE/Woodwinds/Oboe/Vib/Oboe_Vib_%s_v3_Main.wav'
+    kw = dict(start=.3, loop=1.8, xf=.35, settle=.8, fin=.02)
+    return build('oboe', [(held, path % s, midi(s, 2), kw) for s in 'A#2 D3 F3 A#3 D4 F4 A#4 D5 F5'.split()], True, -22)
+
+
+def sax():
+    path = 'VCSL/Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_%s_vl2_rr1.wav'
+    kw = dict(start=.3, loop=1.7, xf=.35, settle=.7, fin=.015)
+    return build('sax', [(held, path % s, midi(s, 2), kw) for s in 'G#1 C2 E2 G#2 C3 E3 G#3 C4 E4 G#4 C5 E5'.split()], True, -21)
+
+
+def harmonica():
+    path = 'VCSL/Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Normal/Hohner-Super64_Normal _%s.wav'
+    kw = dict(start=.3, loop=1.7, xf=.35, settle=.7, fin=.02)
+    return build('harmonica', [(held, path % s, midi(s, 2), kw) for s in 'C2 E2 G2 C3 E3 G3 C4 E4 G4 C5 E5 G5'.split()], True, -22)
+
+
+def pizz():
+    cello, violins = 'VSCO-2-CE/Strings/Cello Section/pizzT/pizzT_%s_v2_RR1.wav', 'VSCO-2-CE/Strings/Violin Section/Pizz/VlnEns_Pizz_%s_v2_rr1.wav'
+    low = [(struck, cello % s, midi(s, 2), dict(dur=1.4, cut=.7)) for s in 'C1 E1 G1 B1 D2 F2'.split()]
+    high = [(struck, violins % s, midi(s, 2), dict(dur=.9 if s < 'D5' else .7, cut=.7)) for s in 'G2 B2 D3 F#3 A3 C4 E4 G4 B4 D5'.split()]
+    return build('pizz', low + high, False, -20)
+
+
+def harpsi():
+    path = 'VCSL/Chordophones/Zithers/Harpsichord, French/Sustains/Harpsi2_Normal_%s_rr1_Main.wav'
+    dur = lambda m: 3.6 if m < 52 else 2.8 if m < 66 else 2 if m < 78 else 1.4
+    return build('harpsi', [(struck, path % s, midi(s, 2), dict(dur=dur(midi(s, 2)), cut=.6)) for s in 'C1 E1 G#1 C2 E2 G#2 C3 E3 G#3 C4 E4 G#4 C5'.split()], True, -21)
+
+
+def kalimba():
+    path = 'VCSL/Idiophones/Plucked Idiophones/Kalimba, Tanzania/MBira3_pluck_Main_%s_*_50_100_rr2.wav'
+    dur = lambda m: 2 if m < 66 else 1.5 if m < 80 else 1
+    names = 'G1 C#2 F2 A#2 C#3 F3 A#3 C#4 G4 B4 E5 G#5 C#6'.split()
+    return build('kalimba', [(struck, path % s, midi(s, 2), dict(dur=dur(midi(s, 2)), cut=.6, how='partial')) for s in names], True, -20)
 
 
 # ---------- six kits of four sounds, two takes each: the first three in one file, the rest in another ----------

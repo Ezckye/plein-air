@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Makes the electronic version of each instrument in docs/sounds, from arithmetic alone.
 
-    python tools/synths.py                all twelve
+    python tools/synths.py                all twenty
     python tools/synths.py ebass eflute   only these
 
     epiano    electric piano: a metal bar swinging past a pickup
@@ -17,6 +17,14 @@
     eclarinet a games console's square wave
     eorgan    electric organ: nine drawbars and a slowly turning speaker
     evibes    a music box
+    eviolin   a solo lead: two saws gliding into the note, with a deep vibrato
+    ehorn     a warm pad that opens slowly
+    eoboe     a thin, reedy pulse whose width keeps moving
+    esax      a growling lead, driven hard
+    eharmonica a choir of saws singing 'ah'
+    epizz     a stab: bright, short, with an octave below
+    eharpsi   a clavinet: a struck string between two pickups
+    ekalimba  a steel drum
 
 Needs ffmpeg and tools/requirements.txt. The files have the same layout as the recorded ones, and the tables
 in docs/index.html are updated in the same way: see tools/sounds.py. Held notes are built so that the
@@ -249,6 +257,83 @@ def eorgan(_, m, start=.8, loop=2.0):
     return finish(np.tanh(.42 * x), .002, 0), 69 + 12 * np.log2(f / 440), (start, start + loop)
 
 
+def lead(m, start, loop, cents, level, cut, res, attack, vibrato=0, rate=5.5, wide=.5, drive=0, scoop=0):
+    """a held voice: a few waves a little apart, opening as `cut` says, with a vibrato that arrives late"""
+    t, f = seconds(start + loop + .02), hz(m)
+    rng, x = np.random.default_rng(m), np.zeros((len(t), 2))
+    for i, c in enumerate(cents):
+        side = 0 if len(cents) == 1 else wide * (2 * i / (len(cents) - 1) - 1)
+        fi = round(f * 2 ** (c / 1200) * loop) / loop
+        sway = fi * vibrato / 1731 / (2 * np.pi * rate) * rise(.2, .7, t) * (1 - np.cos(2 * np.pi * rate * t))
+        glide = -fi * scoop / 1731 * .04 * np.exp(-t / .04) * (1 - rise(.4, .7, t))
+        x += wave(fi * t + sway + glide + rng.random(), fi, level, cut(t, f), res)[:, None] * np.cos(np.pi / 4 * (1 + np.array([side, -side])))[None]
+    x /= np.abs(x).max()
+    if drive:
+        x = np.tanh(drive * x)
+    return x * rise(0, attack, t)[:, None], 69 + 12 * np.log2(round(f * loop) / loop / 440), (start, start + loop), t
+
+
+def eviolin(_, m):
+    x, pitch, loop, t = lead(m, .8, 2.0, (-5, 5), saw, lambda t, f: min(9000, 1500 + 6 * f) * (.6 + .4 * rise(0, .2, t)), .9, .05, 22, 5.5, .4, 0, 90)
+    return finish(x, .002, 0), pitch, loop
+
+
+def ehorn(_, m):
+    x, pitch, loop, t = lead(m, 1.0, 2.0, (-9, -3, 3, 9), saw, lambda t, f: min(4200, 500 + 2.6 * f) * (.35 + .65 * rise(0, .7, t)), .75, .22, 6, 4.5, .9)
+    return finish(x, .002, 0), pitch, loop
+
+
+def eoboe(_, m):
+    t, f = seconds(2.82), hz(m)
+    f = round(f * 2) / 2
+    turns = f * t + f * 10 / 1731 / (2 * np.pi * 5.5) * rise(.25, .7, t) * (1 - np.cos(2 * np.pi * 5.5 * t))
+    duty = .16 + .07 * np.cos(2 * np.pi * (t - .8))
+    x = wave(turns, f, lambda k: np.sin(np.pi * k * duty) / k, 6500, .8)
+    x = bump(high(x, 180), 1300, 7, 1.6)  # the reed's nose
+    x[:int(.2 * SR)] *= rise(0, .03, t[:int(.2 * SR)])
+    return finish(x, .002, 0), 69 + 12 * np.log2(f / 440), (.8, 2.8)
+
+
+def esax(_, m):
+    grit = lambda k: saw(k) + .5 * square(k)
+    x, pitch, loop, t = lead(m, .8, 2.0, (-4, 4), grit, lambda t, f: min(7000, 900 + 5 * f) * (.45 + .55 * rise(0, .09, t)), 1.6, .02, 14, 5, .25, 2.6, 60)
+    return finish(x, .002, 0), pitch, loop
+
+
+def eharmonica(_, m):
+    sung = lambda f: (lambda k: saw(k) * sum(a / (1 + ((k * f - c) / w) ** 2) for c, w, a in ((700, 130, 1), (1150, 160, .7), (2700, 300, .35), (300, 200, .5))))
+    x, pitch, loop, t = lead(m, 1.0, 2.0, (-11, -4, 4, 11), sung(hz(m)), lambda t, f: 9000 + 0 * t, .7, .14, 9, 5, .9)
+    return finish(x, .002, 0), pitch, loop
+
+
+def epizz(_, m, dur):
+    t, f = seconds(dur), hz(m)
+    cut = np.minimum(500 + f * (1.5 + 14 * np.exp(-t / .07)), 13000)
+    side = [sum(wave(f * 2 ** (c / 1200) * t + p, f, saw, cut, 1.1) for c, p in ((d, .1), (-d / 2, .47))) for d in (-12, 12)]
+    x = np.stack(side, 1) + .6 * wave(f / 2 * t, f / 2, square, cut, .8)[:, None]
+    return finish(x * np.exp(-t / .2)[:, None], .001, .3), m, None
+
+
+def eharpsi(_, m, dur):
+    t, f = seconds(dur), hz(m)
+    hold, x = 1.5 * 2 ** (-(m - 55) / 26), np.zeros(len(t))
+    for k in range(1, int(12000 / f) + 1):
+        fk = k * f * np.sqrt(1 + 6e-5 * k * k) / np.sqrt(1 + 6e-5)
+        x += np.sin(np.pi * k * .09) * np.sin(np.pi * k * .27) / k ** .8 * sine(fk * t + .1 * k) * np.exp(-t * (1 / hold + 5e-7 * fk * fk))
+    x = np.tanh(1.8 * x / np.abs(x).max())
+    x = bump(high(x, 120), 1800, 5, 1.2) + .1 * band(noise(m, len(t)), 1800, 7000) * np.exp(-t / .004)
+    return finish(low(x, 7500), .0008), m, None
+
+
+def ekalimba(_, m, dur):
+    t, f = seconds(dur), hz(m)
+    long = .62 * 2 ** (-(m - 66) / 34)
+    x = sine(f * t + .12 * np.exp(-t / .05) * sine(f * t)) * np.exp(-t / long)
+    x += .75 * sine(2.003 * f * t + .2) * (1 - np.exp(-t / .012)) * np.exp(-t / (.6 * long)) + .38 * sine(3.01 * f * t + .4) * np.exp(-t / (.32 * long)) + .16 * sine(4.03 * f * t) * np.exp(-t / (.2 * long))
+    x += .14 * band(noise(m, len(t)), 900, 5000) * np.exp(-t / .009)
+    return finish(x, .001), m, None
+
+
 # ---------- the files ----------
 
 def smooth_joins(name, table):
@@ -278,6 +363,14 @@ SETS = {  # which notes, whether both channels are the same, and how loud: the s
     'eclarinet': (eclarinet, range(41, 101, 5), True, -23, None),
     'eorgan': (eorgan, range(36, 101, 5), False, -22, None),
     'evibes': (evibes, range(41, 101, 5), True, -21, lambda m: 2.6 if m < 66 else 2 if m < 80 else 1.4),
+    'eviolin': (eviolin, range(53, 104, 5), False, -22, None),
+    'ehorn': (ehorn, range(36, 97, 5), False, -21, None),
+    'eoboe': (eoboe, range(55, 101, 5), True, -22, None),
+    'esax': (esax, range(38, 97, 5), False, -21, None),
+    'eharmonica': (eharmonica, range(48, 102, 5), False, -22, None),
+    'epizz': (epizz, range(36, 101, 5), False, -20, lambda m: .9),
+    'eharpsi': (eharpsi, range(36, 101, 5), True, -21, lambda m: 2.4 if m < 60 else 1.8 if m < 76 else 1.2),
+    'ekalimba': (ekalimba, range(43, 101, 5), True, -20, lambda m: 2 if m < 66 else 1.5 if m < 80 else 1),
 }
 
 

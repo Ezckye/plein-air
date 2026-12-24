@@ -6,19 +6,19 @@ A music composer you play by painting. Drag a brush across the sky, and recorded
 
 **[Play it](https://pleinair.ezcky.dev/)**
 
-- Twelve instruments share one canvas: piano, guitar, strings, flute, marimba, chimes, bass, harp, trumpet, clarinet, organ and vibes. Each has its own colour.
+- Twenty instruments share one canvas: piano, harpsichord, organ, guitar, plucked strings, harp, bass, violin, strings, flute, clarinet, oboe, sax, harmonica, trumpet, horn, marimba, vibes, chimes and kalimba. Each has its own colour.
 - Each also has an electronic version, from electric piano to synth brass. Tap the bolt beside it in **Mix**, or switch all of them at once. Electronic notes are painted in light.
 - Drag along a row to hold a note, or across rows for a run. A bigger brush plays louder.
 - Give each bar a chord, or two. The rows that belong to it light up, so you can see which notes will fit.
-- Six drum kits are painted into the field: jazz, by hand, electronic, Latin, orchestra and lo-fi.
+- Six drum kits are painted into the field: jazz, by hand, electronic, Latin, orchestra and lo-fi. **Beats** fills the bars on screen with a pattern.
 - Any key, ten scales, swing, up to 256 bars, and **Sketch**, which improvises over your chords.
-- Press **Select** to drag a box around notes, then move, repeat, copy, harmonise, chop, reverse or delete them together.
+- Press **Select** to drag a box around notes, then move, repeat, copy, or delete them together. **Change** harmonises, arpeggiates, strums, chops, reverses, stretches or tidies them.
 - Press **Keys** to play from your computer's keyboard or a MIDI keyboard, and record it onto the canvas over a click.
 - Drag the marker above the canvas, or drag along the overview, to play from any point.
 - Press a bar in the overview for its menu, where one bar or several can be looped, named as a part, copied, cleared or removed.
 - The brush paints single notes, octaves or whole chords, and the canvas zooms from one bar to thirty-two.
-- The mixer sets volume, echo, tone and place from left to right for every instrument.
-- The **studio view**, a button in the header, takes the paint off: the same tune and tools as a plain, dark piano roll, with a control panel of every channel beside it.
+- The mixer sets volume, echo, tone, drive, chorus and place from left to right for every instrument.
+- The **studio view**, a button in the header, takes the paint off: the same tune and tools as a plain, dark piano roll, where a louder note is a thicker block, with a control panel of every channel beside it.
 - A **guided intro** is offered on a first visit, and stays under Help with the shortcuts.
 - Open a MIDI file or a recording (WAV, MP3 and whatever else the browser plays), and it becomes a tune to edit. Choose which instrument takes each part, or leave parts out.
 - Give it a picture, and it writes a tune from it: the outline becomes the melody, the colours pick the instruments, and light, warmth and detail set the scale, chords and speed. Use **Open a picture or song**, or drop or paste a file anywhere. Files never leave your device.

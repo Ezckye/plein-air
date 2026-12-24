@@ -9,7 +9,7 @@
     <title>Plein Air</title>
     <meta
       name="claude:search"
-      content="Plein Air is a music composer you play by painting. Drag brush strokes across an oil-painted sky to write melodies for twelve recorded instruments, such as piano, guitar, strings, harp, trumpet and organ, or their electronic versions, and set chords and drum beats below. Open a MIDI file, a WAV or MP3 recording, or a picture, and it becomes a tune to edit. By day it is a field, by dusk a skyline. Saves MP3, WAV, MIDI and a picture. Similar to Chrome Music Lab Song Maker, a step sequencer or a piano roll."
+      content="Plein Air is a music composer you play by painting. Drag brush strokes across an oil-painted sky to write melodies for twenty recorded instruments, such as piano, guitar, violin, harp, trumpet and sax, or their electronic versions, and set chords and drum beats below. Open a MIDI file, a WAV or MP3 recording, or a picture, and it becomes a tune to edit. By day it is a field, by dusk a skyline. Saves MP3, WAV, MIDI and a picture. Similar to Chrome Music Lab Song Maker, a step sequencer or a piano roll."
     />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta
@@ -639,7 +639,7 @@
       </style>
       <header id="bar" class="ui">
         <button id="home" aria-label="Plein Air, back to the title"></button><button id="tune" aria-haspopup="dialog"><span class="it"></span></button
-        ><output id="pos" aria-hidden="true"></output
+        ><output id="pos" aria-hidden="true"></output><i id="level" aria-hidden="true"></i
         ><span id="trans" role="group" aria-label="Transport"
           ><button id="t-rec" class="ib" aria-pressed="false" aria-label="Record from the keys" title="Record from your keyboard (R)"></button
           ><button id="t-loop" class="ib" aria-pressed="false" aria-label="Loop the bars on screen" title="Loop the bars on screen (L)"></button
@@ -1085,6 +1085,9 @@
           cursor: default;
           background: none;
         }
+        #acts .pick {
+          flex: none;
+        }
         #acts output,
         #jam p {
           flex: 1 0 auto;
@@ -1349,6 +1352,7 @@
       <div id="dock" class="glass ui">
         <button id="play" aria-label="Play"><i class="ring"></i></button>
         <div id="palette" role="radiogroup" aria-label="Instrument"></div>
+        <button id="voices" aria-haspopup="dialog" aria-expanded="false" title="All instruments (I)"></button>
         <div id="acts" role="toolbar" aria-label="Selected notes" hidden></div>
         <div id="jam" role="toolbar" aria-label="Play and record" hidden></div>
         <div id="tools">
@@ -1357,6 +1361,7 @@
           ><button id="select" class="tl" aria-pressed="false" title="Drag a box around notes to move, copy or change them (S)"></button
           ><button id="keys2" class="tl" aria-pressed="false" title="Play and record with your keyboard (K)"></button
           ><button id="sketch" class="tl" title="Let the brush improvise a line over your chords"></button
+          ><button id="beats" class="tl" aria-haspopup="dialog" aria-expanded="false" title="Drum patterns (B)"></button
           ><button id="mix" class="tl" aria-haspopup="dialog" aria-expanded="false"></button
           ><button id="song" class="tl" aria-haspopup="dialog" aria-expanded="false"></button>
         </div>
@@ -1832,17 +1837,17 @@
       <style>
         /* The studio view: the same canvas and the same tools with the paint taken off. It starts where the title ends. */
         :root.in[data-look='studio'] {
-          --page: #1b2025;
+          --page: #17191c;
           --ink: #e9edf0;
-          --soft: #9ba7b0;
-          --glass: #2a3138;
+          --soft: #a0a6ad;
+          --glass: #25282c;
           --edge: #0000;
           --line: #ffffff14;
           --chip: #ffffff10;
           --press: #ffffff22;
           --on: #171b1f;
-          --cell: #313a42;
-          --none: #252c32;
+          --cell: #2d3136;
+          --none: #1f2225;
           --focus: #ffa646;
           --accent: #ffa646;
         }
@@ -1858,7 +1863,7 @@
           box-shadow: 0 0 0 1px #0006;
         }
         .in[data-look='studio'] #bar {
-          background: #2a3138;
+          background: #25282c;
           min-height: 48px;
           padding-top: calc(env(safe-area-inset-top, 0px) + 2px);
           padding-bottom: 2px;
@@ -1911,7 +1916,7 @@
           padding: 4px 12px;
           min-width: 148px;
           border-radius: 5px;
-          background: #14181c;
+          background: #101214;
           color: var(--accent);
           font:
             600 15px/1.4 ui-monospace,
@@ -1959,7 +1964,7 @@
         }
         .in[data-look='studio'] #play {
           border-radius: 8px;
-          background: #3a444d;
+          background: #383d43;
           color: var(--accent);
           width: 52px;
           height: 50px;
@@ -1970,12 +1975,12 @@
         .in[data-look='studio'] #palette button {
           height: 50px;
           border-radius: 5px;
-          background: #323b43;
+          background: #2d3136;
           gap: 6px;
           padding-bottom: 9px;
         }
         .in[data-look='studio'] #palette button[aria-checked='true'] {
-          background: #4a5660;
+          background: #454b52;
           box-shadow: inset 0 0 0 1.5px var(--accent);
         }
         .in[data-look='studio'] #palette button[aria-checked='true'] canvas {
@@ -1997,7 +2002,7 @@
           min-height: 50px;
         }
         .in[data-look='studio'] #sheet {
-          --glass: #2a3138;
+          --glass: #25282c;
           border-radius: 10px;
           box-shadow:
             0 0 0 1px #0008,
@@ -2034,6 +2039,287 @@
         }
       </style>
       <style>
+        #level,
+        #voices {
+          display: none;
+        }
+        #voices {
+          flex: none;
+          align-items: center;
+          justify-content: center;
+          color: var(--ink);
+          font-size: 13px;
+        }
+        #voices:hover,
+        #voices[aria-expanded='true'] {
+          background: var(--chip);
+        }
+        @media (min-width: 1000px) {
+          #tools {
+            flex: none;
+          }
+          #palette {
+            min-width: 0;
+            flex: 0 1 auto;
+          }
+          #dock {
+            max-width: calc(100% - 24px);
+          }
+          .in[data-look='studio'] #dock {
+            max-width: none;
+          }
+          #voices {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            width: 50px;
+            height: 62px;
+            border-radius: 18px;
+          }
+        }
+        :root:not([data-deck='1']) #voices > :is(i, span:not(.all), svg:last-child),
+        [data-deck='1'] #voices > :is(.all, svg:first-child) {
+          display: none;
+        }
+        @media (max-width: 1239px) {
+          :root:not([data-deck='1']) #beats {
+            display: none;
+          }
+        }
+        .sounds {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 4px;
+        }
+        .sounds button {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          min-height: 48px;
+          padding: 4px 8px;
+          border-radius: 12px;
+          text-align: left;
+          background: var(--chip);
+        }
+        .sounds button:hover {
+          background: var(--press);
+        }
+        .sounds button[aria-pressed='true'] {
+          background: var(--ink);
+          color: var(--on);
+        }
+        .sounds i {
+          width: 5px;
+          height: 26px;
+          border-radius: 3px;
+          background: var(--c);
+        }
+        .sounds canvas {
+          width: 40px;
+          height: 26px;
+          flex: none;
+        }
+        .sounds :is(b, small) {
+          display: block;
+          line-height: 1.25;
+        }
+        .sounds b {
+          font-weight: 550;
+          font-size: 15px;
+        }
+        .sounds small {
+          font-size: 12px;
+          opacity: 0.72;
+        }
+        #sheet .item:disabled {
+          opacity: 0.4;
+        }
+        .in[data-look='studio'] .sounds button {
+          border-radius: 6px;
+        }
+        .in[data-look='studio'] .sounds button[aria-pressed='true'] {
+          background: #454b52;
+          color: var(--ink);
+          box-shadow: inset 0 0 0 1.5px var(--accent);
+        }
+        /* the toolbar */
+        .in[data-look='studio'][data-deck='1'] #bar {
+          border-bottom: 0;
+          background: #1e2124;
+          min-height: 46px;
+        }
+        .in[data-look='studio'][data-deck='1'] #level {
+          display: block;
+          width: 76px;
+          height: 6px;
+          border-radius: 3px;
+          margin-left: 10px;
+          background: linear-gradient(90deg, #6fc46a 0 62%, #e2c04c 82%, #e8604f);
+          position: relative;
+          overflow: hidden;
+        }
+        .in[data-look='studio'][data-deck='1'] #level::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: #101214;
+          transform-origin: right;
+          scale: calc(1 - var(--v, 0)) 1;
+        }
+        .in[data-look='studio'][data-deck='1'] #trans {
+          align-items: center;
+          margin-left: 12px;
+          padding: 0 8px;
+          border-left: 1px solid #ffffff14;
+          border-right: 1px solid #ffffff14;
+        }
+        .in[data-look='studio'][data-deck='1'] #play {
+          width: 44px;
+          height: 34px;
+          border-radius: 6px;
+        }
+        .in[data-look='studio'][data-deck='1'] #play svg {
+          width: 20px;
+        }
+        .in[data-look='studio'][data-deck='1'] #dock {
+          order: 1;
+          flex-wrap: wrap;
+          justify-content: flex-start;
+          gap: 4px 10px;
+          padding: 4px 12px;
+          background: #25282c;
+          box-shadow:
+            inset 0 1px #ffffff0a,
+            0 1px #0009;
+        }
+        .in[data-look='studio'][data-deck='1'] #stage {
+          order: 2;
+        }
+        .in[data-look='studio'][data-deck='1'] #palette {
+          display: none;
+        }
+        .in[data-look='studio'][data-deck='1'] #voices {
+          display: flex;
+          flex-direction: row;
+          gap: 9px;
+          width: 176px;
+          height: 34px;
+          padding: 0 6px 0 9px;
+          border-radius: 6px;
+          background: #101214;
+          font-size: 14px;
+          font-weight: 550;
+        }
+        .in[data-look='studio'][data-deck='1'] #voices i {
+          width: 12px;
+          height: 12px;
+          border-radius: 3px;
+          background: var(--c);
+        }
+        .in[data-look='studio'][data-deck='1'] #voices span {
+          flex: 1;
+          text-align: left;
+          white-space: nowrap;
+        }
+        .in[data-look='studio'][data-deck='1'] #voices svg {
+          width: 18px;
+        }
+        .in[data-look='studio'][data-deck='1'] #tools {
+          flex: 1;
+          margin: 0;
+          gap: 2px;
+          display: flex;
+        }
+        .in[data-look='studio'][data-deck='1'] :is(#tools, #acts, #jam) .tl {
+          flex-direction: row;
+          min-width: 0;
+          width: auto;
+          height: 34px;
+          padding: 0 10px 0 8px;
+          gap: 6px;
+          font-size: 13px;
+        }
+        .in[data-look='studio'][data-deck='1'] .tl svg {
+          width: 18px;
+        }
+        .in[data-look='studio'][data-deck='1'] #size {
+          margin-right: 6px;
+          border-radius: 6px;
+          background: #101214;
+        }
+        .in[data-look='studio'][data-deck='1'] #size button {
+          width: 34px;
+          height: 34px;
+        }
+        .in[data-look='studio'][data-deck='1'] #tools #song {
+          margin-left: auto;
+          gap: 8px;
+        }
+        .in[data-look='studio'][data-deck='1'] :is(#acts, #jam) {
+          order: 3;
+          width: 100%;
+          min-height: 38px;
+          justify-content: flex-start;
+          border-top: 1px solid #ffffff10;
+          padding-top: 4px;
+        }
+        .in[data-look='studio'][data-deck='1'] :is(#acts output, #jam p) {
+          flex: none;
+          min-width: 150px;
+          font-size: 13px;
+        }
+        @media (max-width: 1199px) {
+          .in[data-look='studio'][data-deck='1'] :is(#level, #open) {
+            display: none;
+          }
+        }
+        .vu {
+          position: relative;
+          width: 5px;
+          height: 26px;
+          border-radius: 2px;
+          background: linear-gradient(0deg, #6fc46a 0 62%, #e2c04c 82%, #e8604f);
+          overflow: hidden;
+        }
+        .vu::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: #101214;
+          transform-origin: top;
+          scale: 1 calc(1 - var(--v, 0));
+        }
+        #panel .of {
+          flex: 2;
+          display: grid;
+          gap: 5px;
+          justify-items: end;
+          color: var(--soft);
+        }
+        #panel .add {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          height: 34px;
+          padding: 0 8px 0 4px;
+          margin-top: 2px;
+          border-radius: 6px;
+          color: var(--soft);
+          align-self: flex-start;
+        }
+        #panel .add:hover {
+          background: var(--chip);
+          color: var(--ink);
+        }
+        #panel .add svg {
+          width: 18px;
+        }
+        #panel h3:not(:first-child) {
+          margin-top: 10px;
+          padding-top: 8px;
+          border-top: 1px solid #ffffff10;
+          color: var(--ink);
+        }
         /* the control panel, beside the canvas in the studio view */
         #panel {
           display: none;
@@ -2076,11 +2362,11 @@
           width: 324px;
           max-width: 100%;
           z-index: 7;
-          background: #232a30;
+          background: #1e2124;
           border-left: 1px solid #0008;
           overflow: hidden auto;
           scrollbar-width: thin;
-          scrollbar-color: #4a5660 #0000;
+          scrollbar-color: #454b52 #0000;
           padding: 0 10px 12px;
           font-size: 13px;
         }
@@ -2168,14 +2454,14 @@
         }
         .chan {
           display: grid;
-          grid-template-columns: 26px 92px minmax(0, 1fr) 32px 32px 26px;
+          grid-template-columns: 24px 96px minmax(0, 1fr) 5px 32px 32px 26px;
           align-items: center;
           gap: 3px;
           height: 32px;
           border-radius: 5px;
         }
         .chan.on {
-          background: #35404a;
+          background: #30353b;
         }
         .chan.off > :nth-child(n + 2):nth-child(-n + 3) {
           opacity: 0.35;
@@ -2195,7 +2481,7 @@
           width: 9px;
           height: 9px;
           border-radius: 50%;
-          background: #4f5a63;
+          background: #4b5158;
         }
         .chan .led[aria-pressed='false']::before {
           background: #8ed36a;
@@ -2213,7 +2499,7 @@
           text-align: left;
           padding: 0 6px 0 9px;
           border-radius: 4px;
-          background: #323b43;
+          background: #2d3136;
           border-left: 4px solid var(--c);
           overflow: hidden;
           text-overflow: ellipsis;
@@ -2224,7 +2510,7 @@
           width: 100%;
           height: 26px;
           border-radius: 3px;
-          background: #191e23;
+          background: #141618;
           display: block;
         }
         .kn {
@@ -2236,17 +2522,17 @@
           border-radius: 50%;
           cursor: ns-resize;
           touch-action: none;
-          background: conic-gradient(from 225deg, var(--accent) calc(var(--t) * 2.7deg), #48545e 0 270deg, #0000 0);
+          background: conic-gradient(from 225deg, var(--accent) calc(var(--t) * 2.7deg), #41474e 0 270deg, #0000 0);
         }
         .kn.mid {
-          background: conic-gradient(from 225deg, #48545e calc(min(var(--t), 50) * 2.7deg), var(--accent) 0 calc(max(var(--t), 50) * 2.7deg), #48545e 0 270deg, #0000 0);
+          background: conic-gradient(from 225deg, #41474e calc(min(var(--t), 50) * 2.7deg), var(--accent) 0 calc(max(var(--t), 50) * 2.7deg), #41474e 0 270deg, #0000 0);
         }
         .kn::before {
           content: '';
           position: absolute;
           inset: 3px;
           border-radius: 50%;
-          background: #3a444d;
+          background: #383d43;
         }
         .kn::after {
           content: '';
@@ -2314,7 +2600,7 @@
           --glass: #121c40fa;
         }
         .in[data-look='studio'] #tour {
-          --glass: #2a3138;
+          --glass: #25282c;
           border-radius: 8px;
         }
         #tour h2 {
@@ -2394,6 +2680,7 @@
           undo: '<path d="M8.5 5.5 4 10l4.5 4.5M4.5 10H14a5 5 0 0 1 0 10h-3"/>',
           redo: '<path d="M15.5 5.5 20 10l-4.5 4.5M19.500 10H10a5 5 0 0 0 0 10h3"/>',
           export: '<path d="M12 14.500V3.800M8 7.500l4-4 4 4M5 11.500v7A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500v-7"/>',
+          drum: '<ellipse cx="12" cy="8" rx="8" ry="3.200"/><path d="M4 8v8c0 1.800 3.600 3.200 8 3.200s8-1.400 8-3.200V8M8 11v7.600M16 11v7.600"/>',
           bolt: '<path d="M13.200 3.500 6.200 13.300h5.300l-.9 7.200 7.200-9.800h-5.400z"/>',
           sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100"/>',
           moon: '<path d="M19.500 14.200A8 8 0 0 1 9.800 4.500a8 8 0 1 0 9.700 9.700z"/>',
@@ -2409,6 +2696,7 @@
           rec: '<circle class="f" cx="12" cy="12" r="6"/>',
           click: '<path d="M9 4.500h6l3 15H6zM12 15.500l5-8M7 15.500h10"/>',
           up: '<path d="M12 19V5.500M6.500 11 12 5.500l5.500 5.500"/>',
+          down2: '<path d="m7 10 5 5 5-5"/>',
           down: '<path d="M12 5v13.500M6.500 13l5.500 5.500 5.500-5.500"/>',
           grid: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9.700h16M4 14.300h16"/><path class="f" d="M6.500 6.300h5v2h-5zM12 11h5.500v2H12zM8 15.600h4v2H8z"/>',
           chev: '<path d="m7 10 5 5 5-5"/>',
@@ -2535,7 +2823,7 @@
             ring: 1,
             gain: 1.1,
             gm: 12,
-            e: { name: 'Synth pluck', gain: 1, ring: 1, gm: 7 }
+            e: { name: 'Synth pluck', gain: 1, ring: 1, gm: 84 }
           },
           {
             id: 'chimes',
@@ -2649,7 +2937,148 @@
             gain: 0.92,
             gm: 11,
             e: { name: 'Music box', gain: 0.9, ring: 1, gm: 10 }
+          },
+          {
+            id: 'violin',
+            name: 'Violin',
+            c: [
+              ['#6e1f3c', '#ab7d8e', '#421324'],
+              ['#d0587f', '#e49eb5', '#7d354c']
+            ],
+            pan: -0.12,
+            send: 0.5,
+            rel: 0.2,
+            min: 0.12,
+            gain: 0.95,
+            gm: 40,
+            loop: 1,
+            lead: 0.035,
+            soft: 0.02,
+            e: { name: 'Solo synth', gain: 0.88, rel: 0.16, min: 0.1, loop: 1, lead: 0.01, soft: 0.01, gm: 81 }
+          },
+          {
+            id: 'horn',
+            name: 'Horn',
+            c: [
+              ['#8a6a1e', '#bba97c', '#534012'],
+              ['#c8a24a', '#dfc996', '#78612c']
+            ],
+            pan: 0.2,
+            send: 0.6,
+            rel: 0.24,
+            min: 0.12,
+            gain: 1,
+            gm: 60,
+            shift: -12,
+            loop: 1,
+            lead: 0.03,
+            soft: 0.015,
+            e: { name: 'Warm pad', gain: 0.95, rel: 0.6, min: 0.15, loop: 1, soft: 0.03, gm: 89 }
+          },
+          {
+            id: 'oboe',
+            name: 'Oboe',
+            c: [
+              ['#1f5a35', '#7d9f8a', '#133620'],
+              ['#58b27a', '#9ed2b2', '#356b49']
+            ],
+            pan: 0.16,
+            send: 0.5,
+            rel: 0.15,
+            min: 0.1,
+            gain: 0.92,
+            gm: 68,
+            loop: 1,
+            lead: 0.025,
+            soft: 0.012,
+            e: { name: 'Reed synth', gain: 0.85, rel: 0.14, min: 0.08, loop: 1, gm: 83 }
+          },
+          {
+            id: 'sax',
+            name: 'Sax',
+            c: [
+              ['#2455c8', '#809cdf', '#163378'],
+              ['#6f93ff', '#abc0ff', '#435899']
+            ],
+            pan: -0.22,
+            send: 0.38,
+            rel: 0.15,
+            min: 0.1,
+            gain: 1,
+            gm: 66,
+            shift: -12,
+            loop: 1,
+            lead: 0.02,
+            soft: 0.01,
+            e: { name: 'Growl lead', gain: 0.82, rel: 0.13, min: 0.08, loop: 1, gm: 87 }
+          },
+          {
+            id: 'harmonica',
+            name: 'Harmonica',
+            c: [
+              ['#3f9fb5', '#90c7d4', '#265f6d'],
+              ['#9be8f5', '#c5f2f9', '#5d8b93']
+            ],
+            pan: 0.12,
+            send: 0.42,
+            rel: 0.14,
+            min: 0.1,
+            gain: 0.9,
+            gm: 22,
+            loop: 1,
+            lead: 0.025,
+            soft: 0.012,
+            e: { name: 'Synth choir', gain: 0.95, rel: 0.45, min: 0.12, loop: 1, soft: 0.02, gm: 91 }
+          },
+          {
+            id: 'pizz',
+            name: 'Plucked',
+            c: [
+              ['#cf7566', '#e3afa6', '#7c463d'],
+              ['#ffb9ab', '#ffd6ce', '#996f67']
+            ],
+            pan: -0.06,
+            send: 0.45,
+            ring: 1,
+            gain: 1.05,
+            gm: 45,
+            e: { name: 'Stab', gain: 0.9, ring: 1, gm: 62 }
+          },
+          {
+            id: 'harpsi',
+            name: 'Harpsichord',
+            c: [
+              ['#6aa883', '#a9cdb7', '#40654f'],
+              ['#b6f0c8', '#d5f6df', '#6d9078']
+            ],
+            pan: 0.22,
+            send: 0.36,
+            rel: 0.2,
+            min: 0.2,
+            gain: 0.86,
+            gm: 6,
+            e: { name: 'Clavinet', gain: 0.9, rel: 0.1, min: 0.1, gm: 7 }
+          },
+          {
+            id: 'kalimba',
+            name: 'Kalimba',
+            c: [
+              ['#93472f', '#c09486', '#582b1c'],
+              ['#cf7350', '#e3ae9a', '#7c4530']
+            ],
+            pan: -0.3,
+            send: 0.42,
+            ring: 1,
+            gain: 1.05,
+            gm: 108,
+            e: { name: 'Steel drum', gain: 0.92, ring: 1, gm: 114 }
           }
+        ];
+        const FAMILIES = [
+          ['Keys', 'piano harpsi organ'],
+          ['Strings', 'violin strings pizz guitar harp bass'],
+          ['Wind and brass', 'flute oboe clarinet sax harmonica horn trumpet'],
+          ['Mallets', 'marimba vibes chimes kalimba']
         ];
         const PI = Object.fromEntries(PARTS.map((p, i) => [p.id, i])),
           BUSES = [...PARTS.map(p => p.id), 'chords', 'drums'];
@@ -2799,7 +3228,7 @@
 
         // where a part sits from left to right, unless it has been moved
         const place = b => PARTS[PI[b]]?.pan ?? (b === 'chords' ? -0.06 : 0);
-        const freshMix = () => Object.fromEntries(BUSES.map(b => [b, { v: b === 'chords' ? 0.68 : 0.8, m: 0, s: 0, o: 0, e: 0, d: 0, f: 1, p: place(b) }]));
+        const freshMix = () => Object.fromEntries(BUSES.map(b => [b, { v: b === 'chords' ? 0.68 : 0.8, m: 0, s: 0, o: 0, e: 0, d: 0, f: 1, r: 0, c: 0, p: place(b) }]));
         const blank = () => ({
           title: 'Untitled',
           key: 0,
@@ -2849,7 +3278,7 @@
           const T = s.bars * s.beats * TPB;
           for (const k of BUSES) {
             const m = o.mix?.[k];
-            if (m) s.mix[k] = { v: F(m.v, 0, 1, 0.8), m: m.m ? 1 : 0, s: m.s ? 1 : 0, o: N(m.o, -1, 1, 0), e: m.e && k !== 'drums' ? 1 : 0, d: F(m.d, 0, 1, 0), f: F(m.f, 0, 1, 1), p: F(m.p, -1, 1, place(k)) };
+            if (m) s.mix[k] = { v: F(m.v, 0, 1, 0.8), m: m.m ? 1 : 0, s: m.s ? 1 : 0, o: N(m.o, -1, 1, 0), e: m.e && k !== 'drums' ? 1 : 0, d: F(m.d, 0, 1, 0), f: F(m.f, 0, 1, 1), r: F(m.r, 0, 1, 0), c: F(m.c, 0, 1, 0), p: F(m.p, -1, 1, place(k)) };
           }
           s.notes = (Array.isArray(o.notes) ? o.notes : [])
             .slice(0, FULL)
@@ -2988,6 +3417,42 @@
               rep('x.o.x.o.x.o.x.oox.o.x.o.x.oox.o.x.o.x.o.x.o.x.oox.o.x.oox.o.x...', 2) + rep('o.o.o.o.o.o.o.o.', 4) + 'x.o.x.o.x.o.x.oox.o.x.o.x.oox.o.x.o.x.o.x.o.x.oox.o.x.oox.o.x...',
               rep('......................o.......................................o.', 2) + '.'.repeat(62) + 'o.' + '......................o.......................................o.'
             ]
+          },
+          {
+            title: 'Harbour Fair',
+            own: 1,
+            by: 'Harmonica, violin and sax in D dorian, with harpsichord, horn, oboe, plucked strings and kalimba',
+            set: { key: 2, scale: 'dorian', bpm: 112, bars: 16, div: 2, air: 0.42, kit: 'hand', cs: { i: 'guitar', p: 'strum', x: 0 }, marks: [{ b: 0, n: 'Quay' }, { b: 8, n: 'Dance' }] },
+            mix: { chords: { v: 0.44 }, harmonica: { v: 0.84 }, violin: { v: 0.84 }, oboe: { v: 0.66 }, sax: { v: 0.72 }, horn: { v: 0.62 }, harpsi: { v: 0.6 }, pizz: { v: 0.86, o: -1 }, kalimba: { v: 0.74, d: 0.2 }, drums: { v: 0.62 } },
+            ch: '1 4 1 7 3 4 7 1 1 4 1 7 3 4 7 1',
+            n: {
+              harmonica:
+                'A4:3! F4 D4:2 E4 F4 | G4:3 B4 A4:2 G4:2 | F4:2 E4 D4 A4:4! | G4:2 E4:2 C5:4 | A4:3 C5 F5:2 C5:2 | B4:3 A4 G4:2 B4:2 | C5:2 B4 G4  ' +
+                'E4:2 G4:2 | D4:6 -:2',
+              violin:
+                '-:64 | D5:3! A4 F5:2 E5:2 | D5:3 B4 G5:2 F5:2 | E5 F5 E5 D5 A5:4! | G5:3 E5 C5:2 E5:2 | F5:3! A5 C6:2 A5:2 | B5:2 A5 G5 D5:4 |  ' +
+                'E5:2 G5:2 C5:2 E5:2 | D5:8!',
+              oboe:
+                '-:64 | F4:8, | G4:8, | A4:8, | G4:8, | A4:4, C5:4, | B4:8, | G4:4, B4:4, | A4:8,',
+              sax:
+                '-:32 | F3:4 A3:4 | G3:4 B3:4 | C4:4 G3:4 | A3:8 | -:32 | C4:3 A3 F3:2 A3:2 | D4:4 B3:4 | C4:2 B3 G3 E3:4 | F3:8',
+              horn:
+                '-:64 | D3:8, | D3:8, | F3:8, | E3:8, | F3:8, | G3:8, | G3:8, | D3:8,',
+              harpsi:
+                'D4, F4, A4, D5, A4, F4, A4, F4, | D4, G4, B4, D5, B4, G4, B4, G4, | D4, F4, A4, D5, A4, F4, A4, F4, | E4, G4, C5, E5, C5, G4,  ' +
+                'C5, G4, | F4, A4, C5, F5, C5, A4, C5, A4, | D4, G4, B4, D5, B4, G4, B4, G4, | E4, G4, C5, E5, C5, G4, C5, G4, | D4, F4, A4, D5,  ' +
+                'A4, F4, A4, F4, | D4, F4, A4, D5, A4, F4, A4, F4, | D4, G4, B4, D5, B4, G4, B4, G4, | D4, F4, A4, D5, A4, F4, A4, F4, | E4, G4,  ' +
+                'C5, E5, C5, G4, C5, G4, | F4, A4, C5, F5, C5, A4, C5, A4, | D4, G4, B4, D5, B4, G4, B4, G4, | E4, G4, C5, E5, C5, G4, C5, G4, |  ' +
+                'D4, F4, A4, D5, A4, F4, A4, F4,',
+              pizz:
+                'D3! - A3 - D3 - A3 - | G3! - D3 - G3 - D4 - | D3! - A3 - D3 - A3 - | C4! - G3 - E3 - G3 - | F3! - C4 - F3 - A3 - | G3! - D3 - G3  ' +
+                '- D4 - | C4! - G3 - E3 - G3 - | D3! - A3 - D3 - A3 - | D3! - A3 - D3 - A3 - | G3! - D3 - G3 - D4 - | D3! - A3 - D3 - A3 - | C4!  ' +
+                '- G3 - E3 - G3 - | F3! - C4 - F3 - A3 - | G3! - D3 - G3 - D4 - | C4! - G3 - E3 - G3 - | D3! - A3 - D3 - A3 -',
+              kalimba:
+                '-:8 | -:3 G5, D5 -:2 B4 | -:8 | -:3 G5, E5 -:2 C5 | -:8 | -:3 G5, D5 -:2 B4 | -:8 | -:8 | -:8 | -:3 G5, D5 -:2 B4 | -:8 | -:3  ' +
+                'G5, E5 -:2 C5 | -:8 | -:3 G5, D5 -:2 B4 | -:8 | -:8'
+            },
+            d: [rep('X..xx...', 16), rep('....x..o', 7) + '....x.xx' + rep('..x...x.', 7) + '..x.x.xX', rep('xoxoxoxo', 16), rep('.'.repeat(8), 7) + '.......o' + 'x.......' + rep('.'.repeat(8), 7)]
           },
           {
             title: 'Last Carousel',
@@ -3421,492 +3886,8 @@
         ];
 
         /* ---------- the sound ---------- */
-        const MAP = {
-          piano: [
-            { n: 34.22, s: 0.2, d: 6.0 },
-            { n: 37.973, s: 6.28, d: 6.0 },
-            { n: 42.057, s: 12.36, d: 6.0 },
-            { n: 46.011, s: 18.44, d: 6.0 },
-            { n: 50.053, s: 24.52, d: 6.0 },
-            { n: 54.023, s: 30.6, d: 5.0 },
-            { n: 58.129, s: 35.68, d: 5.0 },
-            { n: 62.026, s: 40.76, d: 5.0 },
-            { n: 66.063, s: 45.84, d: 3.6 },
-            { n: 70.048, s: 49.52, d: 3.6 },
-            { n: 74.024, s: 53.2, d: 3.6 },
-            { n: 78.011, s: 56.88, d: 2.4 },
-            { n: 82.025, s: 59.36, d: 2.4 },
-            { n: 86.026, s: 61.84, d: 2.4 },
-            { n: 89.987, s: 64.32, d: 2.4 },
-            { n: 94.016, s: 66.8, d: 2.4 }
-          ],
-          guitar: [
-            { n: 40.007, s: 0.2, d: 4.2 },
-            { n: 43.093, s: 4.48, d: 4.2 },
-            { n: 47.078, s: 8.76, d: 3.845 },
-            { n: 50.048, s: 12.6845, d: 4.2 },
-            { n: 53.042, s: 16.9645, d: 4.197 },
-            { n: 56.075, s: 21.2414, d: 3.2 },
-            { n: 59.15, s: 24.5214, d: 2.255 },
-            { n: 62.077, s: 26.8569, d: 3.058 },
-            { n: 66.032, s: 29.9945, d: 2.2 },
-            { n: 70.004, s: 32.2745, d: 2.2 },
-            { n: 73.093, s: 34.5545, d: 1.739 },
-            { n: 76.995, s: 36.3739, d: 1.3 },
-            { n: 79.983, s: 37.7539, d: 0.95 },
-            { n: 84.07, s: 38.7835, d: 0.895 }
-          ],
-          strings: [
-            { n: 35.994, s: 0.2, d: 3.093, a: 1.1, b: 3.2731066 },
-            { n: 39.949, s: 3.3731, d: 3.099, a: 4.2731066, b: 6.4517914 },
-            { n: 42.992, s: 6.5518, d: 3.097, a: 7.4517914, b: 9.6283447 },
-            { n: 46.997, s: 9.7283, d: 3.145, a: 10.6283447, b: 12.8536961 },
-            { n: 50.019, s: 12.9537, d: 3.127, a: 13.8536961, b: 16.0607483 },
-            { n: 53.0, s: 16.1607, d: 3.145, a: 17.0607483, b: 19.2853061 },
-            { n: 56.99, s: 19.3853, d: 3.093, a: 20.2853061, b: 22.4579365 },
-            { n: 58.994, s: 22.5579, d: 3.09, a: 23.4579365, b: 25.628254 },
-            { n: 62.0, s: 25.7283, d: 3.093, a: 26.628254, b: 28.8011338 },
-            { n: 66.01, s: 28.9011, d: 3.147, a: 29.8011338, b: 32.0285714 },
-            { n: 68.985, s: 32.1286, d: 3.091, a: 33.0285714, b: 35.1998413 },
-            { n: 71.997, s: 35.2998, d: 3.09, a: 36.1998413, b: 38.3698413 },
-            { n: 76.001, s: 38.4698, d: 3.091, a: 39.3698413, b: 41.5412698 },
-            { n: 78.999, s: 41.6413, d: 3.15, a: 42.5412698, b: 44.7711111 },
-            { n: 83.008, s: 44.8711, d: 3.09, a: 45.7711111, b: 47.9411111 },
-            { n: 86.005, s: 48.0411, d: 3.103, a: 48.9411111, b: 51.1244898 }
-          ],
-          flute: [
-            { n: 60.002, s: 0.2, d: 2.849, a: 1.0, b: 3.0291156 },
-            { n: 63.998, s: 3.1291, d: 2.849, a: 3.9291156, b: 5.9584354 },
-            { n: 69.02, s: 6.0584, d: 2.829, a: 6.8584354, b: 8.8672336 },
-            { n: 72.02, s: 8.9672, d: 2.791, a: 9.7672336, b: 11.7386168 },
-            { n: 76.017, s: 11.8386, d: 2.849, a: 12.6386168, b: 14.6678231 },
-            { n: 81.019, s: 14.7678, d: 2.79, a: 15.5678231, b: 17.5380499 },
-            { n: 83.967, s: 17.638, d: 2.818, a: 18.4380499, b: 20.4356236 },
-            { n: 88.006, s: 20.5356, d: 2.818, a: 21.3356236, b: 23.3336735 },
-            { n: 92.981, s: 23.4337, d: 2.818, a: 24.2336735, b: 26.2319048 },
-            { n: 96.025, s: 26.3319, d: 2.847, a: 27.1319048, b: 29.1593878 }
-          ],
-          marimba: [
-            { n: 40.991, s: 0.2, d: 2.4 },
-            { n: 48.019, s: 2.68, d: 2.4 },
-            { n: 54.999, s: 5.16, d: 2.4 },
-            { n: 59.027, s: 7.64, d: 2.4 },
-            { n: 64.998, s: 10.12, d: 1.7 },
-            { n: 72.045, s: 11.9, d: 1.2 },
-            { n: 78.977, s: 13.18, d: 1.2 },
-            { n: 83.001, s: 14.46, d: 1.2 },
-            { n: 88.978, s: 15.74, d: 1.2 },
-            { n: 96.011, s: 17.02, d: 1.2 }
-          ],
-          chimes: [
-            { n: 60.138, s: 0.2, d: 4.5 },
-            { n: 64.063, s: 4.78, d: 4.5 },
-            { n: 68.02, s: 9.36, d: 4.5 },
-            { n: 72.007, s: 13.94, d: 3.6 },
-            { n: 76.028, s: 17.62, d: 3.6 },
-            { n: 80.028, s: 21.3, d: 3.6 },
-            { n: 84.012, s: 24.98, d: 2.6 },
-            { n: 88.038, s: 27.66, d: 2.6 },
-            { n: 92.045, s: 30.34, d: 2.6 },
-            { n: 95.983, s: 33.02, d: 2.6 }
-          ],
-          bass: [
-            { n: 26.789, s: 0.2, d: 2.8 },
-            { n: 30.03, s: 3.08, d: 2.8 },
-            { n: 32.968, s: 5.96, d: 2.8 },
-            { n: 35.911, s: 8.8399, d: 2.4 },
-            { n: 39.08, s: 11.3199, d: 2.4 },
-            { n: 42.072, s: 13.7999, d: 2.4 },
-            { n: 44.894, s: 16.2799, d: 2.4 },
-            { n: 48.043, s: 18.7599, d: 1.8 },
-            { n: 50.895, s: 20.6399, d: 1.8 },
-            { n: 54.016, s: 22.5199, d: 1.8 },
-            { n: 56.914, s: 24.3999, d: 1.8 },
-            { n: 59.838, s: 26.2799, d: 1.8 }
-          ],
-          harp: [
-            { n: 40.961, s: 0.2, d: 4.6 },
-            { n: 45.025, s: 4.88, d: 4.6 },
-            { n: 47.989, s: 9.56, d: 4.6 },
-            { n: 51.997, s: 14.2399, d: 4.6 },
-            { n: 54.94, s: 18.9199, d: 4.6 },
-            { n: 58.911, s: 23.5999, d: 3.6 },
-            { n: 61.869, s: 27.2799, d: 3.6 },
-            { n: 64.994, s: 30.9599, d: 3.6 },
-            { n: 68.904, s: 34.6399, d: 3.6 },
-            { n: 71.909, s: 38.3199, d: 2.4 },
-            { n: 75.873, s: 40.7999, d: 2.4 },
-            { n: 78.92, s: 43.2799, d: 2.4 },
-            { n: 82.873, s: 45.7599, d: 1.6 },
-            { n: 85.874, s: 47.4399, d: 1.6 },
-            { n: 88.873, s: 49.1199, d: 1.6 }
-          ],
-          trumpet: [
-            { n: 52.997, s: 0.2, d: 2.547, a: 1.0, b: 2.7267347 },
-            { n: 57.01, s: 2.8267, d: 2.492, a: 3.6267347, b: 5.2986168 },
-            { n: 59.992, s: 5.3986, d: 2.509, a: 6.1986168, b: 7.8875057 },
-            { n: 63.012, s: 7.9875, d: 2.52, a: 8.7875057, b: 10.4877551 },
-            { n: 66.963, s: 10.5878, d: 2.534, a: 11.3877551, b: 13.1013152 },
-            { n: 69.987, s: 13.2013, d: 2.49, a: 14.0013152, b: 15.6713379 },
-            { n: 73.96, s: 15.7713, d: 2.55, a: 16.5713379, b: 18.3010884 },
-            { n: 77.023, s: 18.4011, d: 2.535, a: 19.2010884, b: 20.9158957 },
-            { n: 80.997, s: 21.0159, d: 2.533, a: 21.8158957, b: 23.5293197 },
-            { n: 83.958, s: 23.6293, d: 2.536, a: 24.4293197, b: 26.1448526 }
-          ],
-          clarinet: [
-            { n: 50.013, s: 0.2, d: 2.835, a: 1.0, b: 3.015102 },
-            { n: 53.006, s: 3.1151, d: 2.847, a: 3.915102, b: 5.9421995 },
-            { n: 58.008, s: 6.0422, d: 2.848, a: 6.8421995, b: 8.8701361 },
-            { n: 62.001, s: 8.9701, d: 2.809, a: 9.7701361, b: 11.7590023 },
-            { n: 65.042, s: 11.859, d: 2.792, a: 12.6590023, b: 14.6313152 },
-            { n: 70.014, s: 14.7313, d: 2.848, a: 15.5313152, b: 17.5597052 },
-            { n: 74.02, s: 17.6597, d: 2.79, a: 18.4597052, b: 20.4300454 },
-            { n: 77.018, s: 20.53, d: 2.792, a: 21.3300454, b: 23.3024263 },
-            { n: 82.016, s: 23.4024, d: 2.791, a: 24.2024263, b: 26.1737188 },
-            { n: 86.044, s: 26.2737, d: 2.79, a: 27.0737188, b: 29.044195 }
-          ],
-          organ: [
-            { n: 39.996, s: 0.2, d: 2.799, a: 1.0, b: 2.9791383 },
-            { n: 45.986, s: 3.0791, d: 2.795, a: 3.8791383, b: 5.8544444 },
-            { n: 51.996, s: 5.9544, d: 2.792, a: 6.7544444, b: 8.7266893 },
-            { n: 55.997, s: 8.8267, d: 2.848, a: 9.6266893, b: 11.6546939 },
-            { n: 59.991, s: 11.7547, d: 2.835, a: 12.5546939, b: 14.5695238 },
-            { n: 63.994, s: 14.6695, d: 2.847, a: 15.4695238, b: 17.4967574 },
-            { n: 68.012, s: 17.5968, d: 2.828, a: 18.3967574, b: 20.405102 },
-            { n: 71.994, s: 20.5051, d: 2.814, a: 21.305102, b: 23.2993651 },
-            { n: 76.0, s: 23.3994, d: 2.798, a: 24.1993651, b: 26.1774376 },
-            { n: 79.999, s: 26.2774, d: 2.85, a: 27.0774376, b: 29.1073923 },
-            { n: 83.985, s: 29.2074, d: 2.804, a: 30.0073923, b: 31.9915873 },
-            { n: 88.029, s: 32.0916, d: 2.839, a: 32.8915873, b: 34.910839 }
-          ],
-          vibes: [
-            { n: 53.007, s: 0.2, d: 3.8 },
-            { n: 56.999, s: 4.08, d: 3.8 },
-            { n: 59.996, s: 7.96, d: 3.8 },
-            { n: 63.999, s: 11.84, d: 3.8 },
-            { n: 66.998, s: 15.72, d: 3.8 },
-            { n: 70.999, s: 19.6, d: 3.0 },
-            { n: 74.0, s: 22.68, d: 3.0 },
-            { n: 77.0, s: 25.76, d: 3.0 },
-            { n: 81.0, s: 28.84, d: 2.2 },
-            { n: 84.0, s: 31.12, d: 2.2 },
-            { n: 88.0, s: 33.4, d: 2.2 }
-          ],
-          drums: {
-            kit: [
-              [
-                [0.2, 0.55],
-                [0.82, 0.55]
-              ],
-              [
-                [1.44, 0.6],
-                [2.11, 0.6]
-              ],
-              [
-                [2.78, 0.3],
-                [3.15, 0.3]
-              ],
-              [
-                [3.52, 2.0],
-                [5.59, 2.0]
-              ]
-            ],
-            hand: [
-              [
-                [7.66, 0.45],
-                [8.18, 0.45]
-              ],
-              [
-                [8.7, 0.45],
-                [9.22, 0.45]
-              ],
-              [
-                [9.74, 0.144],
-                [9.9536, 0.077]
-              ],
-              [
-                [10.101, 1.4],
-                [11.571, 1.4]
-              ]
-            ],
-            volt: [
-              [
-                [13.041, 0.75],
-                [13.861, 0.75]
-              ],
-              [
-                [14.681, 0.34],
-                [15.091, 0.34]
-              ],
-              [
-                [15.501, 0.09],
-                [15.661, 0.09]
-              ],
-              [
-                [15.821, 0.42],
-                [16.311, 0.42]
-              ]
-            ]
-          },
-          kits: {
-            latin: [
-              [
-                [0.2, 0.6],
-                [0.87, 0.6]
-              ],
-              [
-                [1.54, 0.5],
-                [2.11, 0.5]
-              ],
-              [
-                [2.68, 0.2],
-                [2.95, 0.2]
-              ],
-              [
-                [3.22, 0.5],
-                [3.79, 0.5]
-              ]
-            ],
-            march: [
-              [
-                [4.36, 1.3],
-                [5.73, 1.3]
-              ],
-              [
-                [7.1, 0.5],
-                [7.67, 0.5]
-              ],
-              [
-                [8.24, 0.4],
-                [8.71, 0.4]
-              ],
-              [
-                [9.18, 2.6],
-                [11.85, 2.6]
-              ]
-            ],
-            dust: [
-              [
-                [14.52, 0.4],
-                [14.99, 0.4]
-              ],
-              [
-                [15.46, 0.26],
-                [15.7899, 0.26]
-              ],
-              [
-                [16.1199, 0.07],
-                [16.2599, 0.07]
-              ],
-              [
-                [16.3998, 0.3],
-                [16.7698, 0.3]
-              ]
-            ]
-          },
-          epiano: [
-            { n: 33.0, s: 0.2, d: 5.4 },
-            { n: 38.0, s: 5.68, d: 5.4 },
-            { n: 43.0, s: 11.16, d: 5.4 },
-            { n: 48.0, s: 16.64, d: 5.4 },
-            { n: 53.0, s: 22.12, d: 4.4 },
-            { n: 58.0, s: 26.6, d: 4.4 },
-            { n: 63.0, s: 31.08, d: 4.4 },
-            { n: 68.0, s: 35.56, d: 3.4 },
-            { n: 73.0, s: 39.04, d: 3.4 },
-            { n: 78.0, s: 42.52, d: 2.4 },
-            { n: 83.0, s: 45.0, d: 2.4 },
-            { n: 88.0, s: 47.48, d: 2.4 },
-            { n: 93.0, s: 49.96, d: 2.4 },
-            { n: 98.0, s: 52.44, d: 2.4 }
-          ],
-          eguitar: [
-            { n: 38.0, s: 0.2, d: 4.2 },
-            { n: 43.0, s: 4.48, d: 4.2 },
-            { n: 48.0, s: 8.76, d: 4.2 },
-            { n: 53.0, s: 13.04, d: 4.2 },
-            { n: 58.0, s: 17.32, d: 3.4 },
-            { n: 63.0, s: 20.8, d: 3.4 },
-            { n: 68.0, s: 24.28, d: 2.4 },
-            { n: 73.0, s: 26.76, d: 2.4 },
-            { n: 78.0, s: 29.24, d: 1.7 },
-            { n: 83.0, s: 31.02, d: 1.7 },
-            { n: 88.0, s: 32.8, d: 1.7 },
-            { n: 93.0, s: 34.58, d: 1.7 },
-            { n: 98.0, s: 36.36, d: 1.7 }
-          ],
-          estrings: [
-            { n: 36.025, s: 0.2, d: 2.82, a: 1.0011565, b: 3.0011565 },
-            { n: 41.038, s: 3.1, d: 2.82, a: 3.9064853, b: 5.9064853 },
-            { n: 45.994, s: 6.0, d: 2.82, a: 6.8069161, b: 8.8069161 },
-            { n: 50.993, s: 8.9, d: 2.82, a: 9.7154875, b: 11.7154875 },
-            { n: 55.987, s: 11.8, d: 2.82, a: 12.6036281, b: 14.6036281 },
-            { n: 60.989, s: 14.7, d: 2.82, a: 15.5069161, b: 17.5069161 },
-            { n: 66.0, s: 17.6, d: 2.82, a: 18.40839, b: 20.40839 },
-            { n: 71.004, s: 20.5, d: 2.82, a: 21.3164399, b: 23.3164399 },
-            { n: 76.006, s: 23.4, d: 2.82, a: 24.2076417, b: 26.2076417 },
-            { n: 81.0, s: 26.3, d: 2.82, a: 27.1169615, b: 29.1169615 },
-            { n: 85.998, s: 29.2, d: 2.82, a: 30.0143084, b: 32.0143084 },
-            { n: 91.0, s: 32.1, d: 2.82, a: 32.9165306, b: 34.9165306 },
-            { n: 96.0, s: 35.0, d: 2.82, a: 35.8121088, b: 37.8121088 }
-          ],
-          eflute: [
-            { n: 45.0, s: 0.2, d: 2.82, a: 1.0144671, b: 3.0144671 },
-            { n: 50.02, s: 3.1, d: 2.82, a: 3.9072336, b: 5.9072336 },
-            { n: 55.0, s: 6.0, d: 2.82, a: 6.8110884, b: 8.8110884 },
-            { n: 59.992, s: 8.9, d: 2.82, a: 9.7017687, b: 11.7017687 },
-            { n: 64.989, s: 11.8, d: 2.82, a: 12.6067347, b: 14.6067347 },
-            { n: 69.994, s: 14.7, d: 2.82, a: 15.5014059, b: 17.5014059 },
-            { n: 75.007, s: 17.6, d: 2.82, a: 18.4076871, b: 20.4076871 },
-            { n: 79.998, s: 20.5, d: 2.82, a: 21.3050567, b: 23.3050567 },
-            { n: 84.996, s: 23.4, d: 2.82, a: 24.2159864, b: 26.2159864 },
-            { n: 90.0, s: 26.3, d: 2.82, a: 27.11678, b: 29.11678 },
-            { n: 95.0, s: 29.2, d: 2.82, a: 30.0072336, b: 32.0072336 },
-            { n: 100.0, s: 32.1, d: 2.82, a: 32.9146939, b: 34.9146939 }
-          ],
-          emarimba: [
-            { n: 43.0, s: 0.2, d: 1.7 },
-            { n: 48.0, s: 1.98, d: 1.7 },
-            { n: 53.0, s: 3.76, d: 1.7 },
-            { n: 58.0, s: 5.54, d: 1.7 },
-            { n: 63.0, s: 7.32, d: 1.3 },
-            { n: 68.0, s: 8.7, d: 1.3 },
-            { n: 73.0, s: 10.08, d: 1.3 },
-            { n: 78.0, s: 11.46, d: 0.9 },
-            { n: 83.0, s: 12.44, d: 0.9 },
-            { n: 88.0, s: 13.42, d: 0.9 },
-            { n: 93.0, s: 14.4, d: 0.9 },
-            { n: 98.0, s: 15.38, d: 0.9 }
-          ],
-          echimes: [
-            { n: 45.0, s: 0.2, d: 4.5 },
-            { n: 50.0, s: 4.78, d: 4.5 },
-            { n: 55.0, s: 9.36, d: 4.5 },
-            { n: 60.0, s: 13.94, d: 4.5 },
-            { n: 65.0, s: 18.52, d: 4.5 },
-            { n: 70.0, s: 23.1, d: 3.6 },
-            { n: 75.0, s: 26.78, d: 3.6 },
-            { n: 80.0, s: 30.46, d: 3.6 },
-            { n: 85.0, s: 34.14, d: 2.6 },
-            { n: 90.0, s: 36.82, d: 2.6 },
-            { n: 95.0, s: 39.5, d: 2.6 },
-            { n: 100.0, s: 42.18, d: 2.6 }
-          ],
-          ebass: [
-            { n: 22.0, s: 0.2, d: 2.63, a: 1.3004762, b: 2.8106803 },
-            { n: 27.0, s: 2.9102, d: 2.611, a: 4.0177551, b: 5.5091156 },
-            { n: 32.0, s: 5.6016, d: 2.623, a: 6.7127211, b: 8.2152381 },
-            { n: 37.0, s: 8.3041, d: 2.621, a: 9.4156916, b: 10.9165079 },
-            { n: 42.0, s: 11.0049, d: 2.623, a: 12.1112245, b: 13.6139456 },
-            { n: 47.0, s: 13.7076, d: 2.618, a: 14.8185261, b: 16.3168481 },
-            { n: 52.0, s: 16.4059, d: 2.619, a: 17.5195692, b: 19.0182313 },
-            { n: 57.0, s: 19.1046, d: 2.62, a: 20.2207256, b: 21.7207256 },
-            { n: 62.0, s: 21.8046, d: 2.618, a: 22.9057596, b: 24.404059 },
-            { n: 67.0, s: 24.5029, d: 2.62, a: 25.6095465, b: 27.1095692 },
-            { n: 72.0, s: 27.2029, d: 2.62, a: 28.313288, b: 29.8135147 },
-            { n: 77.0, s: 29.9032, d: 2.62, a: 31.0181406, b: 32.5185941 }
-          ],
-          eharp: [
-            { n: 38.0, s: 0.2, d: 4.0 },
-            { n: 43.0, s: 4.28, d: 4.0 },
-            { n: 48.0, s: 8.36, d: 4.0 },
-            { n: 53.0, s: 12.44, d: 4.0 },
-            { n: 58.0, s: 16.52, d: 3.2 },
-            { n: 63.0, s: 19.8, d: 3.2 },
-            { n: 68.0, s: 23.08, d: 3.2 },
-            { n: 73.0, s: 26.36, d: 2.2 },
-            { n: 78.0, s: 28.64, d: 2.2 },
-            { n: 83.0, s: 30.92, d: 2.2 },
-            { n: 88.0, s: 33.2, d: 2.2 },
-            { n: 93.0, s: 35.48, d: 2.2 },
-            { n: 98.0, s: 37.76, d: 2.2 }
-          ],
-          etrumpet: [
-            { n: 41.038, s: 0.2, d: 2.82, a: 1.0071202, b: 3.0071202 },
-            { n: 45.994, s: 3.1, d: 2.82, a: 3.9042404, b: 5.9042404 },
-            { n: 50.993, s: 6.0, d: 2.82, a: 6.8020862, b: 8.8020862 },
-            { n: 55.987, s: 8.9, d: 2.82, a: 9.7038322, b: 11.7038322 },
-            { n: 60.989, s: 11.8, d: 2.82, a: 12.6099093, b: 14.6099093 },
-            { n: 66.0, s: 14.7, d: 2.82, a: 15.5064626, b: 17.5064626 },
-            { n: 71.004, s: 17.6, d: 2.82, a: 18.4169841, b: 20.4169841 },
-            { n: 76.006, s: 20.5, d: 2.82, a: 21.3159864, b: 23.3159864 },
-            { n: 81.0, s: 23.4, d: 2.82, a: 24.2003175, b: 26.2003175 },
-            { n: 85.998, s: 26.3, d: 2.82, a: 27.1135828, b: 29.1135828 },
-            { n: 91.0, s: 29.2, d: 2.82, a: 30.0117914, b: 32.0117914 },
-            { n: 96.0, s: 32.1, d: 2.82, a: 32.9113832, b: 34.9113832 }
-          ],
-          eclarinet: [
-            { n: 41.038, s: 0.2, d: 2.62, a: 0.8161678, b: 2.8161678 },
-            { n: 45.994, s: 2.9, d: 2.62, a: 3.5160544, b: 5.5160544 },
-            { n: 50.993, s: 5.6, d: 2.62, a: 6.2119955, b: 8.2119955 },
-            { n: 55.987, s: 8.3, d: 2.62, a: 8.900907, b: 10.900907 },
-            { n: 60.989, s: 11.0, d: 2.62, a: 11.6031973, b: 13.6031973 },
-            { n: 66.0, s: 13.7, d: 2.62, a: 14.3163719, b: 16.3163719 },
-            { n: 71.004, s: 16.4, d: 2.62, a: 17.0000907, b: 19.0000907 },
-            { n: 76.006, s: 19.1, d: 2.62, a: 19.7101134, b: 21.7101134 },
-            { n: 81.0, s: 21.8, d: 2.62, a: 22.4131066, b: 24.4131066 },
-            { n: 85.998, s: 24.5, d: 2.62, a: 25.1160091, b: 27.1160091 },
-            { n: 91.0, s: 27.2, d: 2.62, a: 27.8150113, b: 29.8150113 },
-            { n: 96.0, s: 29.9, d: 2.62, a: 30.5019048, b: 32.5019048 }
-          ],
-          eorgan: [
-            { n: 36.025, s: 0.2, d: 2.82, a: 1.0136054, b: 3.0136054 },
-            { n: 41.038, s: 3.1, d: 2.82, a: 3.906576, b: 5.906576 },
-            { n: 45.994, s: 6.0, d: 2.82, a: 6.8105669, b: 8.8105669 },
-            { n: 50.993, s: 8.9, d: 2.82, a: 9.715034, b: 11.715034 },
-            { n: 55.987, s: 11.8, d: 2.82, a: 12.6022902, b: 14.6022902 },
-            { n: 60.989, s: 14.7, d: 2.82, a: 15.5171882, b: 17.5171882 },
-            { n: 66.0, s: 17.6, d: 2.82, a: 18.4154875, b: 20.4154875 },
-            { n: 71.004, s: 20.5, d: 2.82, a: 21.3101134, b: 23.3101134 },
-            { n: 76.006, s: 23.4, d: 2.82, a: 24.2106349, b: 26.2106349 },
-            { n: 81.0, s: 26.3, d: 2.82, a: 27.1040816, b: 29.1040816 },
-            { n: 85.998, s: 29.2, d: 2.82, a: 30.0147392, b: 32.0147392 },
-            { n: 91.0, s: 32.1, d: 2.82, a: 32.902585, b: 34.902585 },
-            { n: 96.0, s: 35.0, d: 2.82, a: 35.8047619, b: 37.8047619 }
-          ],
-          evibes: [
-            { n: 41.0, s: 0.2, d: 2.6 },
-            { n: 46.0, s: 2.88, d: 2.6 },
-            { n: 51.0, s: 5.56, d: 2.6 },
-            { n: 56.0, s: 8.24, d: 2.6 },
-            { n: 61.0, s: 10.92, d: 2.6 },
-            { n: 66.0, s: 13.6, d: 2.0 },
-            { n: 71.0, s: 15.68, d: 2.0 },
-            { n: 76.0, s: 17.76, d: 2.0 },
-            { n: 81.0, s: 19.84, d: 1.4 },
-            { n: 86.0, s: 21.32, d: 1.4 },
-            { n: 91.0, s: 22.8, d: 1.4 },
-            { n: 96.0, s: 24.28, d: 1.4 }
-          ]
-        };
-        const BYTES = {
-          piano: 577914,
-          guitar: 177595,
-          strings: 708757,
-          flute: 239076,
-          marimba: 79044,
-          chimes: 151850,
-          bass: 122987,
-          harp: 218074,
-          trumpet: 194101,
-          clarinet: 217636,
-          organ: 203471,
-          vibes: 150880,
-          drums: 158199,
-          kits: 144110,
-          epiano: 313998,
-          eguitar: 189711,
-          estrings: 677115,
-          eflute: 249622,
-          emarimba: 81405,
-          echimes: 191237,
-          ebass: 262015,
-          eharp: 193208,
-          etrumpet: 506972,
-          eclarinet: 320000,
-          eorgan: 364350,
-          evibes: 107255
-        };
+        const MAP = {piano: [{n: 34.22, s: 0.2, d: 6.0}, {n: 37.973, s: 6.28, d: 6.0}, {n: 42.057, s: 12.36, d: 6.0}, {n: 46.011, s: 18.44, d: 6.0}, {n: 50.053, s: 24.52, d: 6.0}, {n: 54.023, s: 30.6, d: 5.0}, {n: 58.129, s: 35.68, d: 5.0}, {n: 62.026, s: 40.76, d: 5.0}, {n: 66.063, s: 45.84, d: 3.6}, {n: 70.048, s: 49.52, d: 3.6}, {n: 74.024, s: 53.2, d: 3.6}, {n: 78.011, s: 56.88, d: 2.4}, {n: 82.025, s: 59.36, d: 2.4}, {n: 86.026, s: 61.84, d: 2.4}, {n: 89.987, s: 64.32, d: 2.4}, {n: 94.016, s: 66.8, d: 2.4}], guitar: [{n: 40.007, s: 0.2, d: 4.2}, {n: 43.093, s: 4.48, d: 4.2}, {n: 47.078, s: 8.76, d: 3.845}, {n: 50.048, s: 12.6845, d: 4.2}, {n: 53.042, s: 16.9645, d: 4.197}, {n: 56.075, s: 21.2414, d: 3.2}, {n: 59.15, s: 24.5214, d: 2.255}, {n: 62.077, s: 26.8569, d: 3.058}, {n: 66.032, s: 29.9945, d: 2.2}, {n: 70.004, s: 32.2745, d: 2.2}, {n: 73.093, s: 34.5545, d: 1.739}, {n: 76.995, s: 36.3739, d: 1.3}, {n: 79.983, s: 37.7539, d: 0.95}, {n: 84.07, s: 38.7835, d: 0.895}], strings: [{n: 35.994, s: 0.2, d: 3.093, a: 1.1, b: 3.2731066}, {n: 39.949, s: 3.3731, d: 3.099, a: 4.2731066, b: 6.4517914}, {n: 42.992, s: 6.5518, d: 3.097, a: 7.4517914, b: 9.6283447}, {n: 46.997, s: 9.7283, d: 3.145, a: 10.6283447, b: 12.8536961}, {n: 50.019, s: 12.9537, d: 3.127, a: 13.8536961, b: 16.0607483}, {n: 53.0, s: 16.1607, d: 3.145, a: 17.0607483, b: 19.2853061}, {n: 56.99, s: 19.3853, d: 3.093, a: 20.2853061, b: 22.4579365}, {n: 58.994, s: 22.5579, d: 3.09, a: 23.4579365, b: 25.628254}, {n: 62.0, s: 25.7283, d: 3.093, a: 26.628254, b: 28.8011338}, {n: 66.01, s: 28.9011, d: 3.147, a: 29.8011338, b: 32.0285714}, {n: 68.985, s: 32.1286, d: 3.091, a: 33.0285714, b: 35.1998413}, {n: 71.997, s: 35.2998, d: 3.09, a: 36.1998413, b: 38.3698413}, {n: 76.001, s: 38.4698, d: 3.091, a: 39.3698413, b: 41.5412698}, {n: 78.999, s: 41.6413, d: 3.15, a: 42.5412698, b: 44.7711111}, {n: 83.008, s: 44.8711, d: 3.09, a: 45.7711111, b: 47.9411111}, {n: 86.005, s: 48.0411, d: 3.103, a: 48.9411111, b: 51.1244898}], flute: [{n: 60.002, s: 0.2, d: 2.849, a: 1.0, b: 3.0291156}, {n: 63.998, s: 3.1291, d: 2.849, a: 3.9291156, b: 5.9584354}, {n: 69.02, s: 6.0584, d: 2.829, a: 6.8584354, b: 8.8672336}, {n: 72.02, s: 8.9672, d: 2.791, a: 9.7672336, b: 11.7386168}, {n: 76.017, s: 11.8386, d: 2.849, a: 12.6386168, b: 14.6678231}, {n: 81.019, s: 14.7678, d: 2.79, a: 15.5678231, b: 17.5380499}, {n: 83.967, s: 17.638, d: 2.818, a: 18.4380499, b: 20.4356236}, {n: 88.006, s: 20.5356, d: 2.818, a: 21.3356236, b: 23.3336735}, {n: 92.981, s: 23.4337, d: 2.818, a: 24.2336735, b: 26.2319048}, {n: 96.025, s: 26.3319, d: 2.847, a: 27.1319048, b: 29.1593878}], marimba: [{n: 40.991, s: 0.2, d: 2.4}, {n: 48.019, s: 2.68, d: 2.4}, {n: 54.999, s: 5.16, d: 2.4}, {n: 59.027, s: 7.64, d: 2.4}, {n: 64.998, s: 10.12, d: 1.7}, {n: 72.045, s: 11.9, d: 1.2}, {n: 78.977, s: 13.18, d: 1.2}, {n: 83.001, s: 14.46, d: 1.2}, {n: 88.978, s: 15.74, d: 1.2}, {n: 96.011, s: 17.02, d: 1.2}], chimes: [{n: 60.138, s: 0.2, d: 4.5}, {n: 64.063, s: 4.78, d: 4.5}, {n: 68.02, s: 9.36, d: 4.5}, {n: 72.007, s: 13.94, d: 3.6}, {n: 76.028, s: 17.62, d: 3.6}, {n: 80.028, s: 21.3, d: 3.6}, {n: 84.012, s: 24.98, d: 2.6}, {n: 88.038, s: 27.66, d: 2.6}, {n: 92.045, s: 30.34, d: 2.6}, {n: 95.983, s: 33.02, d: 2.6}], bass: [{n: 26.789, s: 0.2, d: 2.8}, {n: 30.03, s: 3.08, d: 2.8}, {n: 32.968, s: 5.96, d: 2.8}, {n: 35.911, s: 8.8399, d: 2.4}, {n: 39.08, s: 11.3199, d: 2.4}, {n: 42.072, s: 13.7999, d: 2.4}, {n: 44.894, s: 16.2799, d: 2.4}, {n: 48.043, s: 18.7599, d: 1.8}, {n: 50.895, s: 20.6399, d: 1.8}, {n: 54.016, s: 22.5199, d: 1.8}, {n: 56.914, s: 24.3999, d: 1.8}, {n: 59.838, s: 26.2799, d: 1.8}], harp: [{n: 40.961, s: 0.2, d: 4.6}, {n: 45.025, s: 4.88, d: 4.6}, {n: 47.989, s: 9.56, d: 4.6}, {n: 51.997, s: 14.2399, d: 4.6}, {n: 54.94, s: 18.9199, d: 4.6}, {n: 58.911, s: 23.5999, d: 3.6}, {n: 61.869, s: 27.2799, d: 3.6}, {n: 64.994, s: 30.9599, d: 3.6}, {n: 68.904, s: 34.6399, d: 3.6}, {n: 71.909, s: 38.3199, d: 2.4}, {n: 75.873, s: 40.7999, d: 2.4}, {n: 78.92, s: 43.2799, d: 2.4}, {n: 82.873, s: 45.7599, d: 1.6}, {n: 85.874, s: 47.4399, d: 1.6}, {n: 88.873, s: 49.1199, d: 1.6}], trumpet: [{n: 52.997, s: 0.2, d: 2.547, a: 1.0, b: 2.7267347}, {n: 57.01, s: 2.8267, d: 2.492, a: 3.6267347, b: 5.2986168}, {n: 59.992, s: 5.3986, d: 2.509, a: 6.1986168, b: 7.8875057}, {n: 63.012, s: 7.9875, d: 2.52, a: 8.7875057, b: 10.4877551}, {n: 66.963, s: 10.5878, d: 2.534, a: 11.3877551, b: 13.1013152}, {n: 69.987, s: 13.2013, d: 2.49, a: 14.0013152, b: 15.6713379}, {n: 73.96, s: 15.7713, d: 2.55, a: 16.5713379, b: 18.3010884}, {n: 77.023, s: 18.4011, d: 2.535, a: 19.2010884, b: 20.9158957}, {n: 80.997, s: 21.0159, d: 2.533, a: 21.8158957, b: 23.5293197}, {n: 83.958, s: 23.6293, d: 2.536, a: 24.4293197, b: 26.1448526}], clarinet: [{n: 50.013, s: 0.2, d: 2.835, a: 1.0, b: 3.015102}, {n: 53.006, s: 3.1151, d: 2.847, a: 3.915102, b: 5.9421995}, {n: 58.008, s: 6.0422, d: 2.848, a: 6.8421995, b: 8.8701361}, {n: 62.001, s: 8.9701, d: 2.809, a: 9.7701361, b: 11.7590023}, {n: 65.042, s: 11.859, d: 2.792, a: 12.6590023, b: 14.6313152}, {n: 70.014, s: 14.7313, d: 2.848, a: 15.5313152, b: 17.5597052}, {n: 74.02, s: 17.6597, d: 2.79, a: 18.4597052, b: 20.4300454}, {n: 77.018, s: 20.53, d: 2.792, a: 21.3300454, b: 23.3024263}, {n: 82.016, s: 23.4024, d: 2.791, a: 24.2024263, b: 26.1737188}, {n: 86.044, s: 26.2737, d: 2.79, a: 27.0737188, b: 29.044195}], organ: [{n: 39.996, s: 0.2, d: 2.799, a: 1.0, b: 2.9791383}, {n: 45.986, s: 3.0791, d: 2.795, a: 3.8791383, b: 5.8544444}, {n: 51.996, s: 5.9544, d: 2.792, a: 6.7544444, b: 8.7266893}, {n: 55.997, s: 8.8267, d: 2.848, a: 9.6266893, b: 11.6546939}, {n: 59.991, s: 11.7547, d: 2.835, a: 12.5546939, b: 14.5695238}, {n: 63.994, s: 14.6695, d: 2.847, a: 15.4695238, b: 17.4967574}, {n: 68.012, s: 17.5968, d: 2.828, a: 18.3967574, b: 20.405102}, {n: 71.994, s: 20.5051, d: 2.814, a: 21.305102, b: 23.2993651}, {n: 76.0, s: 23.3994, d: 2.798, a: 24.1993651, b: 26.1774376}, {n: 79.999, s: 26.2774, d: 2.85, a: 27.0774376, b: 29.1073923}, {n: 83.985, s: 29.2074, d: 2.804, a: 30.0073923, b: 31.9915873}, {n: 88.029, s: 32.0916, d: 2.839, a: 32.8915873, b: 34.910839}], vibes: [{n: 53.007, s: 0.2, d: 3.8}, {n: 56.999, s: 4.08, d: 3.8}, {n: 59.996, s: 7.96, d: 3.8}, {n: 63.999, s: 11.84, d: 3.8}, {n: 66.998, s: 15.72, d: 3.8}, {n: 70.999, s: 19.6, d: 3.0}, {n: 74.0, s: 22.68, d: 3.0}, {n: 77.0, s: 25.76, d: 3.0}, {n: 81.0, s: 28.84, d: 2.2}, {n: 84.0, s: 31.12, d: 2.2}, {n: 88.0, s: 33.4, d: 2.2}], violin: [{n: 54.993, s: 0.2, d: 2.745, a: 1.0, b: 2.9251701}, {n: 60.02, s: 3.0252, d: 2.709, a: 3.8251701, b: 5.714059}, {n: 63.993, s: 5.8141, d: 2.709, a: 6.614059, b: 8.5030839}, {n: 67.015, s: 8.6031, d: 2.749, a: 9.4030839, b: 11.3318141}, {n: 69.172, s: 11.4318, d: 2.749, a: 12.2318141, b: 14.1606803}, {n: 71.999, s: 14.2607, d: 2.748, a: 15.0606803, b: 16.9890023}, {n: 76.153, s: 17.089, d: 2.69, a: 17.8890023, b: 19.7595011}, {n: 79.044, s: 19.8595, d: 2.749, a: 20.6595011, b: 22.5884127}, {n: 81.023, s: 22.6884, d: 2.695, a: 23.4884127, b: 25.3637868}, {n: 83.905, s: 25.4638, d: 2.725, a: 26.2637868, b: 28.1688889}, {n: 88.091, s: 28.2689, d: 2.69, a: 29.0688889, b: 30.939093}, {n: 91.086, s: 31.0391, d: 2.723, a: 31.839093, b: 33.7418594}, {n: 95.976, s: 33.8419, d: 2.691, a: 34.6418594, b: 36.5129705}], horn: [{n: 35.994, s: 0.2, d: 2.744, a: 1.0, b: 2.9238322}, {n: 38.998, s: 3.0238, d: 2.749, a: 3.8238322, b: 5.7529025}, {n: 43.047, s: 5.8529, d: 2.748, a: 6.6529025, b: 8.5804762}, {n: 45.999, s: 8.6805, d: 2.694, a: 9.4804762, b: 11.3541043}, {n: 49.968, s: 11.4541, d: 2.737, a: 12.2541043, b: 14.1706122}, {n: 52.983, s: 14.2706, d: 2.69, a: 15.0706122, b: 16.9407029}, {n: 57.0, s: 17.0407, d: 2.748, a: 17.8407029, b: 19.768458}, {n: 59.982, s: 19.8685, d: 2.717, a: 20.668458, b: 22.5653741}, {n: 74.004, s: 22.6654, d: 2.692, a: 23.4653741, b: 25.3369161}, {n: 77.01, s: 25.4369, d: 2.746, a: 26.2369161, b: 28.16322}], oboe: [{n: 58.054, s: 0.2, d: 2.622, a: 1.0, b: 2.8019501}, {n: 62.027, s: 2.902, d: 2.621, a: 3.7019501, b: 5.5030612}, {n: 65.002, s: 5.6031, d: 2.649, a: 6.4030612, b: 8.232449}, {n: 70.009, s: 8.3324, d: 2.648, a: 9.132449, b: 10.9608844}, {n: 74.039, s: 11.0609, d: 2.592, a: 11.8608844, b: 13.6326757}, {n: 77.018, s: 13.7327, d: 2.59, a: 14.5326757, b: 16.3030612}, {n: 82.048, s: 16.4031, d: 2.649, a: 17.2030612, b: 19.0323356}, {n: 85.938, s: 19.1323, d: 2.591, a: 19.9323356, b: 21.7029932}, {n: 88.987, s: 21.803, d: 2.65, a: 22.6029932, b: 24.4329252}], sax: [{n: 44.001, s: 0.2, d: 2.425, a: 0.8999773, b: 2.6046485}, {n: 48.001, s: 2.7046, d: 2.448, a: 3.4046259, b: 5.1321995}, {n: 51.998, s: 5.2322, d: 2.395, a: 5.9321769, b: 7.60678}, {n: 56.0, s: 7.7068, d: 2.391, a: 8.4067574, b: 10.0777324}, {n: 60.003, s: 10.1777, d: 2.394, a: 10.8777098, b: 12.5515873}, {n: 64.0, s: 12.6516, d: 2.449, a: 13.3515646, b: 15.0807029}, {n: 68.001, s: 15.1807, d: 2.391, a: 15.8806803, b: 17.5515873}, {n: 71.999, s: 17.6516, d: 2.39, a: 18.3515646, b: 20.0218141}, {n: 76.0, s: 20.1218, d: 2.439, a: 20.8217914, b: 22.5403855}, {n: 80.002, s: 22.6404, d: 2.433, a: 23.3403628, b: 25.0534921}, {n: 84.0, s: 25.1535, d: 2.405, a: 25.8534694, b: 27.5380952}, {n: 87.993, s: 27.6381, d: 2.412, a: 28.3380726, b: 30.0305215}], harmonica: [{n: 47.979, s: 0.2, d: 2.45, a: 0.8999773, b: 2.6298413}, {n: 51.97, s: 2.7298, d: 2.446, a: 3.4298186, b: 5.1555329}, {n: 54.96, s: 5.2555, d: 2.449, a: 5.9555102, b: 7.6847392}, {n: 60.0, s: 7.7847, d: 2.448, a: 8.4847166, b: 10.2125624}, {n: 64.001, s: 10.3126, d: 2.392, a: 11.0125397, b: 12.6846485}, {n: 66.996, s: 12.7846, d: 2.391, a: 13.4846259, b: 15.1558277}, {n: 71.993, s: 15.2558, d: 2.447, a: 15.955805, b: 17.6824943}, {n: 75.989, s: 17.7825, d: 2.397, a: 18.4824717, b: 20.1595011}, {n: 79.004, s: 20.2595, d: 2.442, a: 20.9594785, b: 22.6810431}, {n: 83.994, s: 22.781, d: 2.391, a: 23.4810204, b: 25.1519501}, {n: 88.006, s: 25.252, d: 2.39, a: 25.9519274, b: 27.6220635}, {n: 91.305, s: 27.7221, d: 2.402, a: 28.4220408, b: 30.1042404}], pizz: [{n: 35.996, s: 0.2, d: 1.4}, {n: 40.07, s: 1.68, d: 1.4}, {n: 42.992, s: 3.16, d: 1.4}, {n: 46.934, s: 4.6399, d: 1.4}, {n: 49.978, s: 6.1199, d: 1.4}, {n: 53.052, s: 7.5999, d: 1.4}, {n: 54.961, s: 9.0799, d: 0.7}, {n: 58.936, s: 9.8598, d: 0.9}, {n: 61.934, s: 10.8398, d: 0.9}, {n: 66.083, s: 11.8198, d: 0.7}, {n: 68.946, s: 12.5998, d: 0.9}, {n: 72.121, s: 13.5798, d: 0.9}, {n: 75.947, s: 14.5598, d: 0.7}, {n: 79.086, s: 15.3398, d: 0.7}, {n: 82.912, s: 16.1198, d: 0.603}, {n: 85.934, s: 16.8025, d: 0.641}], harpsi: [{n: 36.021, s: 0.2, d: 3.6}, {n: 39.999, s: 3.88, d: 3.6}, {n: 44.036, s: 7.56, d: 3.6}, {n: 48.04, s: 11.24, d: 3.6}, {n: 52.067, s: 14.92, d: 2.8}, {n: 56.042, s: 17.8, d: 2.8}, {n: 60.036, s: 20.68, d: 2.8}, {n: 64.051, s: 23.5599, d: 2.8}, {n: 68.025, s: 26.4399, d: 2.0}, {n: 72.035, s: 28.5199, d: 2.0}, {n: 76.034, s: 30.5999, d: 2.0}, {n: 80.018, s: 32.6799, d: 1.4}, {n: 84.031, s: 34.1599, d: 1.4}], kalimba: [{n: 43.627, s: 0.2, d: 2.0}, {n: 48.982, s: 2.28, d: 2.0}, {n: 53.428, s: 4.36, d: 2.0}, {n: 58.622, s: 6.44, d: 2.0}, {n: 60.554, s: 8.52, d: 2.0}, {n: 65.399, s: 10.6, d: 2.0}, {n: 70.517, s: 12.68, d: 1.5}, {n: 73.102, s: 14.26, d: 1.5}, {n: 79.338, s: 15.84, d: 1.5}, {n: 82.576, s: 17.42, d: 1.0}, {n: 87.776, s: 18.5, d: 1.0}, {n: 92.128, s: 19.58, d: 1.0}, {n: 97.362, s: 20.66, d: 1.0}], drums: {kit: [[[0.2, 0.55], [0.82, 0.55]], [[1.44, 0.6], [2.11, 0.6]], [[2.78, 0.3], [3.15, 0.3]], [[3.52, 2.0], [5.59, 2.0]]], hand: [[[7.66, 0.45], [8.18, 0.45]], [[8.7, 0.45], [9.22, 0.45]], [[9.74, 0.144], [9.9536, 0.077]], [[10.101, 1.4], [11.571, 1.4]]], volt: [[[13.041, 0.75], [13.861, 0.75]], [[14.681, 0.34], [15.091, 0.34]], [[15.501, 0.09], [15.661, 0.09]], [[15.821, 0.42], [16.311, 0.42]]]}, kits: {latin: [[[0.2, 0.6], [0.87, 0.6]], [[1.54, 0.5], [2.11, 0.5]], [[2.68, 0.2], [2.95, 0.2]], [[3.22, 0.5], [3.79, 0.5]]], march: [[[4.36, 1.3], [5.73, 1.3]], [[7.1, 0.5], [7.67, 0.5]], [[8.24, 0.4], [8.71, 0.4]], [[9.18, 2.6], [11.85, 2.6]]], dust: [[[14.52, 0.4], [14.99, 0.4]], [[15.46, 0.26], [15.7899, 0.26]], [[16.1199, 0.07], [16.2599, 0.07]], [[16.3998, 0.3], [16.7698, 0.3]]]}, epiano: [{n: 33.0, s: 0.2, d: 5.4}, {n: 38.0, s: 5.68, d: 5.4}, {n: 43.0, s: 11.16, d: 5.4}, {n: 48.0, s: 16.64, d: 5.4}, {n: 53.0, s: 22.12, d: 4.4}, {n: 58.0, s: 26.6, d: 4.4}, {n: 63.0, s: 31.08, d: 4.4}, {n: 68.0, s: 35.56, d: 3.4}, {n: 73.0, s: 39.04, d: 3.4}, {n: 78.0, s: 42.52, d: 2.4}, {n: 83.0, s: 45.0, d: 2.4}, {n: 88.0, s: 47.48, d: 2.4}, {n: 93.0, s: 49.96, d: 2.4}, {n: 98.0, s: 52.44, d: 2.4}], eguitar: [{n: 38.0, s: 0.2, d: 4.2}, {n: 43.0, s: 4.48, d: 4.2}, {n: 48.0, s: 8.76, d: 4.2}, {n: 53.0, s: 13.04, d: 4.2}, {n: 58.0, s: 17.32, d: 3.4}, {n: 63.0, s: 20.8, d: 3.4}, {n: 68.0, s: 24.28, d: 2.4}, {n: 73.0, s: 26.76, d: 2.4}, {n: 78.0, s: 29.24, d: 1.7}, {n: 83.0, s: 31.02, d: 1.7}, {n: 88.0, s: 32.8, d: 1.7}, {n: 93.0, s: 34.58, d: 1.7}, {n: 98.0, s: 36.36, d: 1.7}], estrings: [{n: 36.025, s: 0.2, d: 2.82, a: 1.0011565, b: 3.0011565}, {n: 41.038, s: 3.1, d: 2.82, a: 3.9064853, b: 5.9064853}, {n: 45.994, s: 6.0, d: 2.82, a: 6.8069161, b: 8.8069161}, {n: 50.993, s: 8.9, d: 2.82, a: 9.7154875, b: 11.7154875}, {n: 55.987, s: 11.8, d: 2.82, a: 12.6036281, b: 14.6036281}, {n: 60.989, s: 14.7, d: 2.82, a: 15.5069161, b: 17.5069161}, {n: 66.0, s: 17.6, d: 2.82, a: 18.40839, b: 20.40839}, {n: 71.004, s: 20.5, d: 2.82, a: 21.3164399, b: 23.3164399}, {n: 76.006, s: 23.4, d: 2.82, a: 24.2076417, b: 26.2076417}, {n: 81.0, s: 26.3, d: 2.82, a: 27.1169615, b: 29.1169615}, {n: 85.998, s: 29.2, d: 2.82, a: 30.0143084, b: 32.0143084}, {n: 91.0, s: 32.1, d: 2.82, a: 32.9165306, b: 34.9165306}, {n: 96.0, s: 35.0, d: 2.82, a: 35.8121088, b: 37.8121088}], eflute: [{n: 45.0, s: 0.2, d: 2.82, a: 1.0144671, b: 3.0144671}, {n: 50.02, s: 3.1, d: 2.82, a: 3.9072336, b: 5.9072336}, {n: 55.0, s: 6.0, d: 2.82, a: 6.8110884, b: 8.8110884}, {n: 59.992, s: 8.9, d: 2.82, a: 9.7017687, b: 11.7017687}, {n: 64.989, s: 11.8, d: 2.82, a: 12.6067347, b: 14.6067347}, {n: 69.994, s: 14.7, d: 2.82, a: 15.5014059, b: 17.5014059}, {n: 75.007, s: 17.6, d: 2.82, a: 18.4076871, b: 20.4076871}, {n: 79.998, s: 20.5, d: 2.82, a: 21.3050567, b: 23.3050567}, {n: 84.996, s: 23.4, d: 2.82, a: 24.2159864, b: 26.2159864}, {n: 90.0, s: 26.3, d: 2.82, a: 27.11678, b: 29.11678}, {n: 95.0, s: 29.2, d: 2.82, a: 30.0072336, b: 32.0072336}, {n: 100.0, s: 32.1, d: 2.82, a: 32.9146939, b: 34.9146939}], emarimba: [{n: 43.0, s: 0.2, d: 1.7}, {n: 48.0, s: 1.98, d: 1.7}, {n: 53.0, s: 3.76, d: 1.7}, {n: 58.0, s: 5.54, d: 1.7}, {n: 63.0, s: 7.32, d: 1.3}, {n: 68.0, s: 8.7, d: 1.3}, {n: 73.0, s: 10.08, d: 1.3}, {n: 78.0, s: 11.46, d: 0.9}, {n: 83.0, s: 12.44, d: 0.9}, {n: 88.0, s: 13.42, d: 0.9}, {n: 93.0, s: 14.4, d: 0.9}, {n: 98.0, s: 15.38, d: 0.9}], echimes: [{n: 45.0, s: 0.2, d: 4.5}, {n: 50.0, s: 4.78, d: 4.5}, {n: 55.0, s: 9.36, d: 4.5}, {n: 60.0, s: 13.94, d: 4.5}, {n: 65.0, s: 18.52, d: 4.5}, {n: 70.0, s: 23.1, d: 3.6}, {n: 75.0, s: 26.78, d: 3.6}, {n: 80.0, s: 30.46, d: 3.6}, {n: 85.0, s: 34.14, d: 2.6}, {n: 90.0, s: 36.82, d: 2.6}, {n: 95.0, s: 39.5, d: 2.6}, {n: 100.0, s: 42.18, d: 2.6}], ebass: [{n: 22.0, s: 0.2, d: 2.63, a: 1.3004762, b: 2.8106803}, {n: 27.0, s: 2.9102, d: 2.611, a: 4.0177551, b: 5.5091156}, {n: 32.0, s: 5.6016, d: 2.623, a: 6.7127211, b: 8.2152381}, {n: 37.0, s: 8.3041, d: 2.621, a: 9.4156916, b: 10.9165079}, {n: 42.0, s: 11.0049, d: 2.623, a: 12.1112245, b: 13.6139456}, {n: 47.0, s: 13.7076, d: 2.618, a: 14.8185261, b: 16.3168481}, {n: 52.0, s: 16.4059, d: 2.619, a: 17.5195692, b: 19.0182313}, {n: 57.0, s: 19.1046, d: 2.62, a: 20.2207256, b: 21.7207256}, {n: 62.0, s: 21.8046, d: 2.618, a: 22.9057596, b: 24.404059}, {n: 67.0, s: 24.5029, d: 2.62, a: 25.6095465, b: 27.1095692}, {n: 72.0, s: 27.2029, d: 2.62, a: 28.313288, b: 29.8135147}, {n: 77.0, s: 29.9032, d: 2.62, a: 31.0181406, b: 32.5185941}], eharp: [{n: 38.0, s: 0.2, d: 4.0}, {n: 43.0, s: 4.28, d: 4.0}, {n: 48.0, s: 8.36, d: 4.0}, {n: 53.0, s: 12.44, d: 4.0}, {n: 58.0, s: 16.52, d: 3.2}, {n: 63.0, s: 19.8, d: 3.2}, {n: 68.0, s: 23.08, d: 3.2}, {n: 73.0, s: 26.36, d: 2.2}, {n: 78.0, s: 28.64, d: 2.2}, {n: 83.0, s: 30.92, d: 2.2}, {n: 88.0, s: 33.2, d: 2.2}, {n: 93.0, s: 35.48, d: 2.2}, {n: 98.0, s: 37.76, d: 2.2}], etrumpet: [{n: 41.038, s: 0.2, d: 2.82, a: 1.0071202, b: 3.0071202}, {n: 45.994, s: 3.1, d: 2.82, a: 3.9042404, b: 5.9042404}, {n: 50.993, s: 6.0, d: 2.82, a: 6.8020862, b: 8.8020862}, {n: 55.987, s: 8.9, d: 2.82, a: 9.7038322, b: 11.7038322}, {n: 60.989, s: 11.8, d: 2.82, a: 12.6099093, b: 14.6099093}, {n: 66.0, s: 14.7, d: 2.82, a: 15.5064626, b: 17.5064626}, {n: 71.004, s: 17.6, d: 2.82, a: 18.4169841, b: 20.4169841}, {n: 76.006, s: 20.5, d: 2.82, a: 21.3159864, b: 23.3159864}, {n: 81.0, s: 23.4, d: 2.82, a: 24.2003175, b: 26.2003175}, {n: 85.998, s: 26.3, d: 2.82, a: 27.1135828, b: 29.1135828}, {n: 91.0, s: 29.2, d: 2.82, a: 30.0117914, b: 32.0117914}, {n: 96.0, s: 32.1, d: 2.82, a: 32.9113832, b: 34.9113832}], eclarinet: [{n: 41.038, s: 0.2, d: 2.62, a: 0.8161678, b: 2.8161678}, {n: 45.994, s: 2.9, d: 2.62, a: 3.5160544, b: 5.5160544}, {n: 50.993, s: 5.6, d: 2.62, a: 6.2119955, b: 8.2119955}, {n: 55.987, s: 8.3, d: 2.62, a: 8.900907, b: 10.900907}, {n: 60.989, s: 11.0, d: 2.62, a: 11.6031973, b: 13.6031973}, {n: 66.0, s: 13.7, d: 2.62, a: 14.3163719, b: 16.3163719}, {n: 71.004, s: 16.4, d: 2.62, a: 17.0000907, b: 19.0000907}, {n: 76.006, s: 19.1, d: 2.62, a: 19.7101134, b: 21.7101134}, {n: 81.0, s: 21.8, d: 2.62, a: 22.4131066, b: 24.4131066}, {n: 85.998, s: 24.5, d: 2.62, a: 25.1160091, b: 27.1160091}, {n: 91.0, s: 27.2, d: 2.62, a: 27.8150113, b: 29.8150113}, {n: 96.0, s: 29.9, d: 2.62, a: 30.5019048, b: 32.5019048}], eorgan: [{n: 36.025, s: 0.2, d: 2.82, a: 1.0136054, b: 3.0136054}, {n: 41.038, s: 3.1, d: 2.82, a: 3.906576, b: 5.906576}, {n: 45.994, s: 6.0, d: 2.82, a: 6.8105669, b: 8.8105669}, {n: 50.993, s: 8.9, d: 2.82, a: 9.715034, b: 11.715034}, {n: 55.987, s: 11.8, d: 2.82, a: 12.6022902, b: 14.6022902}, {n: 60.989, s: 14.7, d: 2.82, a: 15.5171882, b: 17.5171882}, {n: 66.0, s: 17.6, d: 2.82, a: 18.4154875, b: 20.4154875}, {n: 71.004, s: 20.5, d: 2.82, a: 21.3101134, b: 23.3101134}, {n: 76.006, s: 23.4, d: 2.82, a: 24.2106349, b: 26.2106349}, {n: 81.0, s: 26.3, d: 2.82, a: 27.1040816, b: 29.1040816}, {n: 85.998, s: 29.2, d: 2.82, a: 30.0147392, b: 32.0147392}, {n: 91.0, s: 32.1, d: 2.82, a: 32.902585, b: 34.902585}, {n: 96.0, s: 35.0, d: 2.82, a: 35.8047619, b: 37.8047619}], evibes: [{n: 41.0, s: 0.2, d: 2.6}, {n: 46.0, s: 2.88, d: 2.6}, {n: 51.0, s: 5.56, d: 2.6}, {n: 56.0, s: 8.24, d: 2.6}, {n: 61.0, s: 10.92, d: 2.6}, {n: 66.0, s: 13.6, d: 2.0}, {n: 71.0, s: 15.68, d: 2.0}, {n: 76.0, s: 17.76, d: 2.0}, {n: 81.0, s: 19.84, d: 1.4}, {n: 86.0, s: 21.32, d: 1.4}, {n: 91.0, s: 22.8, d: 1.4}, {n: 96.0, s: 24.28, d: 1.4}], eviolin: [{n: 52.989, s: 0.2, d: 2.82, a: 1.0047846, b: 3.0047846}, {n: 57.994, s: 3.1, d: 2.82, a: 3.9170748, b: 5.9170748}, {n: 62.993, s: 6.0, d: 2.82, a: 6.8013605, b: 8.8013605}, {n: 68.008, s: 8.9, d: 2.82, a: 9.708254, b: 11.708254}, {n: 73.004, s: 11.8, d: 2.82, a: 12.6117914, b: 14.6117914}, {n: 78.0, s: 14.7, d: 2.82, a: 15.5162132, b: 17.5162132}, {n: 83.004, s: 17.6, d: 2.82, a: 18.4111565, b: 20.4111565}, {n: 88.0, s: 20.5, d: 2.82, a: 21.3011791, b: 23.3011791}, {n: 93.0, s: 23.4, d: 2.82, a: 24.2009977, b: 26.2009977}, {n: 98.001, s: 26.3, d: 2.82, a: 27.1168934, b: 29.1168934}, {n: 103.0, s: 29.2, d: 2.82, a: 30.0137868, b: 32.0137868}], ehorn: [{n: 36.025, s: 0.2, d: 3.02, a: 1.2053515, b: 3.2053515}, {n: 41.038, s: 3.3, d: 3.02, a: 4.3082766, b: 6.3082766}, {n: 45.994, s: 6.4, d: 3.02, a: 7.4036735, b: 9.4036735}, {n: 50.993, s: 9.5, d: 3.02, a: 10.5006349, b: 12.5006349}, {n: 55.987, s: 12.6, d: 3.02, a: 13.6128118, b: 15.6128118}, {n: 60.989, s: 15.7, d: 3.02, a: 16.7098866, b: 18.7098866}, {n: 66.0, s: 18.8, d: 3.02, a: 19.8074376, b: 21.8074376}, {n: 71.004, s: 21.9, d: 3.02, a: 22.9083447, b: 24.9083447}, {n: 76.006, s: 25.0, d: 3.02, a: 26.0065533, b: 28.0065533}, {n: 81.0, s: 28.1, d: 3.02, a: 29.1138776, b: 31.1138776}, {n: 85.998, s: 31.2, d: 3.02, a: 32.2056689, b: 34.2056689}, {n: 91.0, s: 34.3, d: 3.02, a: 35.3091837, b: 37.3091837}, {n: 96.0, s: 37.4, d: 3.02, a: 38.4168934, b: 40.4168934}], eoboe: [{n: 55.0, s: 0.2, d: 2.82, a: 1.0044218, b: 3.0044218}, {n: 59.992, s: 3.1, d: 2.82, a: 3.9009297, b: 5.9009297}, {n: 64.989, s: 6.0, d: 2.82, a: 6.803288, b: 8.803288}, {n: 69.994, s: 8.9, d: 2.82, a: 9.7109977, b: 11.7109977}, {n: 75.007, s: 11.8, d: 2.82, a: 12.6060091, b: 14.6060091}, {n: 79.998, s: 14.7, d: 2.82, a: 15.505805, b: 17.505805}, {n: 84.996, s: 17.6, d: 2.82, a: 18.4128571, b: 20.4128571}, {n: 90.0, s: 20.5, d: 2.82, a: 21.3165079, b: 23.3165079}, {n: 95.0, s: 23.4, d: 2.82, a: 24.2113832, b: 26.2113832}, {n: 100.0, s: 26.3, d: 2.82, a: 27.1005896, b: 29.1005896}], esax: [{n: 38.02, s: 0.2, d: 2.82, a: 1.0096599, b: 3.0096599}, {n: 43.0, s: 3.1, d: 2.82, a: 3.9119501, b: 5.9119501}, {n: 48.025, s: 6.0, d: 2.82, a: 6.8031519, b: 8.8031519}, {n: 52.989, s: 8.9, d: 2.82, a: 9.7085488, b: 11.7085488}, {n: 57.994, s: 11.8, d: 2.82, a: 12.6155102, b: 14.6155102}, {n: 62.993, s: 14.7, d: 2.82, a: 15.5062585, b: 17.5062585}, {n: 68.008, s: 17.6, d: 2.82, a: 18.4100907, b: 20.4100907}, {n: 73.004, s: 20.5, d: 2.82, a: 21.3051701, b: 23.3051701}, {n: 78.0, s: 23.4, d: 2.82, a: 24.2086848, b: 26.2086848}, {n: 83.004, s: 26.3, d: 2.82, a: 27.1168027, b: 29.1168027}, {n: 88.0, s: 29.2, d: 2.82, a: 30.005873, b: 32.005873}, {n: 93.0, s: 32.1, d: 2.82, a: 32.9146485, b: 34.9146485}], eharmonica: [{n: 48.025, s: 0.2, d: 3.02, a: 1.2150113, b: 3.2150113}, {n: 52.989, s: 3.3, d: 3.02, a: 4.3111565, b: 6.3111565}, {n: 57.994, s: 6.4, d: 3.02, a: 7.4080499, b: 9.4080499}, {n: 62.993, s: 9.5, d: 3.02, a: 10.5106576, b: 12.5106576}, {n: 68.008, s: 12.6, d: 3.02, a: 13.6064626, b: 15.6064626}, {n: 73.004, s: 15.7, d: 3.02, a: 16.7048526, b: 18.7048526}, {n: 78.0, s: 18.8, d: 3.02, a: 19.8097959, b: 21.8097959}, {n: 83.004, s: 21.9, d: 3.02, a: 22.9106803, b: 24.9106803}, {n: 88.0, s: 25.0, d: 3.02, a: 26.0002268, b: 28.0002268}, {n: 93.0, s: 28.1, d: 3.02, a: 29.1047166, b: 31.1047166}, {n: 98.001, s: 31.2, d: 3.02, a: 32.2036054, b: 34.2036054}], epizz: [{n: 36.0, s: 0.2, d: 0.9}, {n: 41.0, s: 1.18, d: 0.9}, {n: 46.0, s: 2.16, d: 0.9}, {n: 51.0, s: 3.14, d: 0.9}, {n: 56.0, s: 4.12, d: 0.9}, {n: 61.0, s: 5.1, d: 0.9}, {n: 66.0, s: 6.08, d: 0.9}, {n: 71.0, s: 7.06, d: 0.9}, {n: 76.0, s: 8.04, d: 0.9}, {n: 81.0, s: 9.02, d: 0.9}, {n: 86.0, s: 10.0, d: 0.9}, {n: 91.0, s: 10.98, d: 0.9}, {n: 96.0, s: 11.96, d: 0.9}], eharpsi: [{n: 36.0, s: 0.2, d: 2.4}, {n: 41.0, s: 2.68, d: 2.4}, {n: 46.0, s: 5.16, d: 2.4}, {n: 51.0, s: 7.64, d: 2.4}, {n: 56.0, s: 10.12, d: 2.4}, {n: 61.0, s: 12.6, d: 1.8}, {n: 66.0, s: 14.48, d: 1.8}, {n: 71.0, s: 16.36, d: 1.8}, {n: 76.0, s: 18.24, d: 1.2}, {n: 81.0, s: 19.52, d: 1.2}, {n: 86.0, s: 20.8, d: 1.2}, {n: 91.0, s: 22.08, d: 1.2}, {n: 96.0, s: 23.36, d: 1.2}], ekalimba: [{n: 43.0, s: 0.2, d: 2.0}, {n: 48.0, s: 2.28, d: 2.0}, {n: 53.0, s: 4.36, d: 2.0}, {n: 58.0, s: 6.44, d: 2.0}, {n: 63.0, s: 8.52, d: 2.0}, {n: 68.0, s: 10.6, d: 1.5}, {n: 73.0, s: 12.18, d: 1.5}, {n: 78.0, s: 13.76, d: 1.5}, {n: 83.0, s: 15.34, d: 1.0}, {n: 88.0, s: 16.42, d: 1.0}, {n: 93.0, s: 17.5, d: 1.0}, {n: 98.0, s: 18.58, d: 1.0}]};
+        const BYTES = {piano: 577914, guitar: 177595, strings: 708757, flute: 239076, marimba: 79044, chimes: 151850, bass: 122987, harp: 218074, trumpet: 194101, clarinet: 217636, organ: 203471, vibes: 150880, violin: 275103, horn: 151274, oboe: 161905, sax: 221129, harmonica: 259439, pizz: 135252, harpsi: 199569, kalimba: 121493, drums: 158199, kits: 144110, epiano: 313998, eguitar: 189711, estrings: 677115, eflute: 249622, emarimba: 81405, echimes: 191237, ebass: 262015, eharp: 193208, etrumpet: 506972, eclarinet: 320000, eorgan: 364350, evibes: 107255, eviolin: 435841, ehorn: 429413, eoboe: 223027, esax: 610096, eharmonica: 377216, epizz: 123924, eharpsi: 119427, ekalimba: 83622};
         const bank = {},
           got = {},
           AC = window.AudioContext || window.webkitAudioContext,
@@ -4001,8 +3982,9 @@
           }
           return irs[r];
         }
+        const bent = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.2) / Math.tanh(2.2));
         function graph(ctx) {
-          const G = { ctx, in: {}, g: {}, tone: {}, echo: {}, pan: {}, live: [] },
+          const G = { ctx, in: {}, g: {}, tone: {}, echo: {}, pan: {}, dirt: {}, wide: {}, see: {}, live: [] },
             sum = ctx.createGain(),
             cp = ctx.createDynamicsCompressor(),
             mk = ctx.createGain(),
@@ -4050,6 +4032,10 @@
           hp.connect(cv);
           cv.connect(wet);
           wet.connect(sum);
+          if (!ctx.startRendering) {
+            out.connect((G.see.all = ctx.createAnalyser()));
+            G.see.all.fftSize = 512;
+          }
           for (const id of BUSES) {
             const p = PARTS[PI[id]],
               i = ctx.createGain(),
@@ -4069,6 +4055,73 @@
               G.pan[id] = o.pan;
             }
             i.connect(tone);
+            G.dirt[id] = v => {
+              if (!v && !i.dirt) return null;
+              // drive: the sound is pushed into a curve that flattens it, and comes back at about the same level
+              if (!i.dirt) {
+                const dry = ctx.createGain(),
+                  push = ctx.createGain(),
+                  bend = ctx.createWaveShaper(),
+                  back = ctx.createGain();
+                bend.curve = bent;
+                bend.oversample = '2x';
+                i.disconnect();
+                i.connect(dry);
+                dry.connect(tone);
+                i.connect(push);
+                push.connect(bend);
+                bend.connect(back);
+                back.connect(tone);
+                back.gain.value = push.gain.value = 0;
+                i.dirt = [dry.gain, push.gain, back.gain];
+              }
+              const k = Math.min(1, v * 4),
+                push = 4 * 60 ** v; // 0.028 is about how strong a loud note arrives here
+              return [
+                [i.dirt[0], 1 - k],
+                [i.dirt[1], push],
+                [i.dirt[2], (k * 0.032) / Math.tanh(2.2 * push * 0.028)]
+              ];
+            };
+            G.wide[id] = v => {
+              if (!v && !g.wide) return null;
+              // chorus: two copies a few hundredths of a second late, drifting in opposite directions, one on each side
+              if (!g.wide) {
+                if (!G.lfo) {
+                  G.lfo = ctx.createOscillator();
+                  G.lfo.frequency.value = 0.7;
+                  G.lfo.start();
+                }
+                const both = ctx.createChannelMerger(2),
+                  wet = ctx.createGain();
+                [0.0023, -0.0023].forEach((swing, side) => {
+                  const late = ctx.createDelay(0.05),
+                    by = ctx.createGain(),
+                    one = ctx.createGain();
+                  one.channelCount = 1;
+                  one.channelCountMode = 'explicit';
+                  late.delayTime.value = side ? 0.019 : 0.013;
+                  by.gain.value = swing;
+                  G.lfo.connect(by);
+                  by.connect(late.delayTime);
+                  g.connect(one);
+                  one.connect(late);
+                  late.connect(both, 0, side);
+                });
+                both.connect(wet);
+                wet.connect(sum);
+                wet.connect(sd);
+                wet.gain.value = 0;
+                g.wide = wet.gain;
+              }
+              return [[g.wide, 0.85 * v]];
+            };
+            if (!ctx.startRendering) {
+              const a = ctx.createAnalyser();
+              a.fftSize = 512;
+              o.connect(a);
+              G.see[id] = a;
+            }
             tone.connect(g);
             g.connect(ed);
             ed.connect(delay);
@@ -4095,6 +4148,7 @@
             set(G.g[b].gain, v);
             set(G.echo[b], 0.75 * m.d ** 1.3);
             set(G.tone[b], 220 * (2e4 / 220) ** m.f);
+            for (const [p, v] of [...(G.dirt[b](m.r) || []), ...(G.wide[b](m.c) || [])]) set(p, v);
             if (G.pan[b]) set(G.pan[b], m.p);
           }
           // three quarters of a beat, or two thirds where beats fall into three
@@ -4728,7 +4782,14 @@
           cell = null,
           act = null;
         const isIn = () => root.classList.contains('in');
+        // On a wide screen the studio's tools stand under the header, and play is with the other transport buttons.
+        const deck = () => flat() && app.clientWidth >= 900;
         function layout() {
+          const on = deck();
+          if ((root.dataset.deck === '1') !== on) {
+            root.dataset.deck = on ? '1' : '';
+            on ? $('#trans').prepend($('#play')) : $('#dock').prepend($('#play'));
+          }
           const W = stage.clientWidth,
             H = stage.clientHeight,
             A = app.clientHeight,
@@ -4810,7 +4871,7 @@
           },
           rowY = i => L.gy + (L.R - 1 - i) * L.rh;
         // Where two instruments share a note, the lower voices lie underneath and the brush in hand is always on top.
-        const DEPTH = [4, 2, 1, 5, 3, 6, 0, 3.4, 4.6, 4.8, 0.5, 5.5];
+        const DEPTH = [4, 2, 1, 5, 3, 6, 0, 3.4, 4.6, 4.8, 0.5, 5.5, 5.2, 0.8, 5.1, 4.7, 4.9, 2.5, 3.2, 5.7];
         function sortNotes() {
           order = S.notes.slice().sort((a, b) => DEPTH[a.p] - DEPTH[b.p] || a.t - b.t);
           const seen = new Map();
@@ -4823,36 +4884,52 @@
             a.push(n);
             seen.set(n.s, a);
           }
-          order.sort((a, b) => (a.p === brush) - (b.p === brush));
+          // in the studio view thin blocks lie on thick ones, so that both can be seen
+          order.sort((a, b) => (a.p === brush) - (b.p === brush) || (flat() ? b.v - a.v : 0));
+          inHand = order.length > 0 && order.at(-1).p === brush;
         }
+        // In the studio view thickness alone says how loud: a thin bar, a wider one, or the whole row.
+        const THICK = [0.32, 0.64, 1];
         function dab(n) {
           const w = Math.max(2, (n.l / stepT()) * L.sw - Math.max(1.5, L.sw * 0.06)),
             k = under.get(n) || 0,
             q = k ? Math.max(0.55, 1 - 0.16 * k) : 1,
-            h = flat() ? L.rh - 2 : Math.max(5, L.rh * [0.46, 0.66, 0.88][n.v] * q);
-          if (flat()) return { x: X(n.t) + 0.5, y: rowY(rowAt(n.s)) + 1, w: Math.max(2, (n.l / stepT()) * L.sw - 1), h };
+            h = flat() ? Math.max(4, (L.rh - 2) * THICK[n.v]) : Math.max(5, L.rh * [0.46, 0.66, 0.88][n.v] * q);
+          if (flat()) return { x: X(n.t) + 0.5, y: rowY(rowAt(n.s)) + (L.rh - h) / 2, w: Math.max(2, (n.l / stepT()) * L.sw - 1), h };
           return { x: X(n.t) + L.sw * 0.03 + 0.5, y: rowY(rowAt(n.s)) + (L.rh - h) / 2 + k * L.rh * 0.17, w, h };
         }
         function pip(h) {
-          if (flat()) return { x: X(h.t) + 1.5, y: L.dy + h.d * L.lh + 3, w: L.sw - 3, h: L.lh - 6 };
+          if (flat()) {
+            const z = (L.lh - 4) * THICK[h.v];
+            return { x: X(h.t) + 1, y: L.dy + h.d * L.lh + (L.lh - z) / 2, w: Math.max(3, L.sw - 2), h: z };
+          }
           const s = Math.min(L.lh * 0.86, L.sw * 0.96) * [0.54, 0.76, 1][h.v],
             w = Math.min(s * 1.12, L.sw * 0.98);
           return { x: X(h.t) + L.sw / 2 - w / 2, y: L.dy + h.d * L.lh + (L.lh - s) / 2, w, h: s };
         }
-        // a note in the studio view: a plain block, brighter when louder, with its name where there is room
+        // a note in the studio view: a plain block, thicker when louder and solid for the brush in hand, with its name where there is room
+        let inHand = true; // whether the brush in hand has notes: if not, no others need to step back
         function putBlock(g, n, b, bright) {
           const mine = n.p === brush || chosen.has(n),
             c = PARTS[n.p].c[1];
-          g.globalAlpha = (audible(PARTS[n.p].id) ? 1 : 0.3) * (mine ? [0.66, 0.84, 1][n.v] : [0.3, 0.38, 0.46][n.v]);
+          g.globalAlpha = (audible(PARTS[n.p].id) ? 1 : 0.3) * (mine || !inHand ? 1 : 0.55);
           g.fillStyle = bright ? c[1] : c[0];
           g.beginPath();
-          g.roundRect(b.x, b.y, b.w, b.h, 2.5);
+          g.roundRect(b.x, b.y, b.w, b.h, Math.min(2.5, b.h / 3));
           g.fill();
+          if (b.w > 6 && b.h > 5) {
+            // a darker edge keeps neighbours apart, and a lighter one on top gives it a little body
+            g.strokeStyle = 'rgba(0,0,0,.5)';
+            g.lineWidth = 1;
+            g.stroke();
+            g.fillStyle = 'rgba(255,255,255,.2)';
+            g.fillRect(b.x + 1, b.y + 0.5, b.w - 2, 1);
+          }
           g.fillStyle = c[1];
           if (S.mix[PARTS[n.p].id].e) g.fillRect(b.x + 2, b.y + b.h - 2.5, Math.max(0, b.w - 4), 1.5);
           g.fillRect(b.x, b.y, Math.min(3, b.w / 2), b.h);
           if (mine && b.w > 30 && b.h > 12) {
-            g.fillStyle = '#14181c';
+            g.fillStyle = '#101214';
             g.textAlign = 'left';
             g.textBaseline = 'middle';
             g.font = `600 ${Math.min(12, b.h - 3)}px -apple-system,BlinkMacSystemFont,Inter,sans-serif`;
@@ -4888,7 +4965,6 @@
             c = LANES[h.d][m][0];
           g.globalAlpha = audible('drums') ? 1 : 0.34;
           if (flat()) {
-            g.globalAlpha *= [0.5, 0.75, 1][h.v];
             g.fillStyle = grow > 1 ? '#fff' : c;
             g.beginPath();
             g.roundRect(b.x, b.y, b.w, b.h, 3);
@@ -4937,15 +5013,27 @@
           }
           if (flat()) {
             // the black keys' rows are darker, as on every piano roll, and every other beat of the drums is lighter
-            g.fillStyle = '#262d33';
+            g.fillStyle = '#1f2225';
             g.fillRect(gx, gy, gw, R * rh);
-            g.fillStyle = '#20262b';
+            g.fillStyle = '#191b1e';
             L.rows.forEach((v, i) => black(v) && g.fillRect(gx, rowY(i), gw, rh));
-            const w = L.sw * S.div,
-              b0 = Math.floor(view.off * S.beats);
-            for (let i = b0; i <= b0 + view.n * S.beats + 1; i++) {
-              g.fillStyle = i % 2 ? '#262d33' : '#2d353c';
-              g.fillRect(gx + (i / S.beats - view.off) * L.bw, dy, w, 4 * lh);
+            // every other bar a shade lighter, and a pad for each step of each drum
+            for (let b = Math.floor(view.off); b <= view.off + view.n; b++)
+              if (b % 2 && b < S.bars) {
+                g.fillStyle = 'rgba(255,255,255,.022)';
+                g.fillRect(gx + (b - view.off) * L.bw, gy, L.bw, R * rh);
+              }
+            g.fillStyle = '#17191c';
+            g.fillRect(gx, dy, gw, 4 * lh);
+            const k = L.sw >= 8 ? 1 : S.div,
+              w = L.sw * k,
+              i0 = Math.floor((view.off * L.sp) / k);
+            for (let i = i0; i <= i0 + (view.n * L.sp) / k + 1; i++) {
+              if (i * k >= S.bars * L.sp) break;
+              g.fillStyle = Math.floor((i * k) / S.div) % 2 ? '#24272b' : '#31353b';
+              g.beginPath();
+              for (let d = 0; d < 4; d++) g.roundRect(gx + ((i * k) / L.sp - view.off) * L.bw + 1, dy + d * lh + 2, w - 2, lh - 4, 3);
+              g.fill();
             }
           }
           // lighter rows belong to the chord underneath
@@ -4990,10 +5078,10 @@
               bar = i % L.sp === 0,
               bt = i % S.div === 0;
             if (!bt && L.sw < 9) continue;
-            line(x, gy, x, bottom, flat() ? (bar ? '190,205,215' : '0,0,0') : ink, bar ? 0.42 : bt ? 0.17 : 0.07, bar ? 1.4 : 1);
-            line(x, dy, x, dy + 4 * lh, flat() ? '0,0,0' : '255,248,226', bar ? 0.4 : bt ? 0.17 : 0.07, bar ? 1.4 : 1);
+            line(x, gy, x, bottom, flat() ? '0,0,0' : ink, flat() ? (bar ? 0.85 : bt ? 0.42 : 0.18) : bar ? 0.42 : bt ? 0.17 : 0.07, bar ? 1.6 : 1);
+            if (!flat() || bar) line(x, dy, x, dy + 4 * lh, flat() ? '0,0,0' : '255,248,226', bar ? 0.4 : bt ? 0.17 : 0.07, bar ? 1.4 : 1);
           }
-          for (let i = 0; i <= 4; i++) line(gx, dy + i * lh, gx + gw, dy + i * lh, '255,248,226', 0.1);
+          if (!flat()) for (let i = 0; i <= 4; i++) line(gx, dy + i * lh, gx + gw, dy + i * lh, '255,248,226', 0.1);
           for (const n of order) putDab(g, n, to);
           for (const h of S.hits) if (h.t < to) putPip(g, h);
           g.globalAlpha = 1;
@@ -5020,17 +5108,21 @@
             const kx = gx - (L.small ? 44 : 58),
               kw = gx - kx - 2;
             L.rows.forEach((v, i) => {
-              g.fillStyle = black(v) ? '#15191d' : v % 12 === 0 ? '#cfd6db' : '#aab4bb';
+              g.fillStyle = black(v) ? '#111315' : v % 12 === 0 ? '#cfd6db' : '#aab4bb';
               g.beginPath();
               g.roundRect(kx, rowY(i) + 0.5, kw, rh - 1, 2);
               g.fill();
+              if (black(v)) {
+                g.fillStyle = '#2f3439';
+                g.fillRect(kx + kw - 3, rowY(i) + 1.5, 3, rh - 3);
+              }
             });
           }
           L.rows.forEach((v, i) => {
             const t = v % 12 === 0;
             if (!t && !every && v % 12 !== 7) return;
             g.font = `${t ? 650 : 450} ${t ? 13 : fs}px ${F}`;
-            g.fillStyle = flat() ? (black(v) ? '#9ba7b0' : '#1b2025') : `rgba(${m ? '247,241,230' : '28,34,24'},${t ? 1 : 0.8})`;
+            g.fillStyle = flat() ? (black(v) ? '#a0a6ad' : '#17191c') : `rgba(${m ? '247,241,230' : '28,34,24'},${t ? 1 : 0.8})`;
             g.fillText(noteName(v, sh + oc), gx - (L.small ? 6 : 11), rowY(i) + rh / 2 + 0.5);
           });
           if (jam.on) {
@@ -5054,7 +5146,7 @@
           g.clearRect(0, 0, w, h);
           const bw = w / S.bars;
           for (let b = 0; b < S.bars; b += L.per) {
-            g.fillStyle = flat() ? '#262d33' : m ? 'rgba(18,28,64,.42)' : 'rgba(255,253,245,.42)';
+            g.fillStyle = flat() ? '#1f2225' : m ? 'rgba(18,28,64,.42)' : 'rgba(255,253,245,.42)';
             g.beginPath();
             g.roundRect(b * bw + 1.5, 0, Math.min(L.per, S.bars - b) * bw - 3, h, flat() ? 3 : 8);
             g.fill();
@@ -5303,6 +5395,7 @@
           light(cur);
           pulse(cur);
           if (flat()) clock(at);
+          if (meters()) more = true;
           if (more) frameSoon();
         }
         /* The play bar: its handle, the strip it runs along, and the overview, where a drag reaches the whole tune. */
@@ -6174,9 +6267,46 @@
           }
         }
         const rackOn = () => flat() && root.dataset.panel === '1';
+        // Channels with something in them or something done to them, and the one in hand. The rest are a press away.
+        function shownBuses() {
+          const used = new Set(S.notes.map(n => PARTS[n.p].id));
+          return BUSES.filter(b => used.has(b) || PI[b] == null || PI[b] === brush || S.mix[b].m || S.mix[b].s);
+        }
+        // the button that names the instrument in hand and opens the list of all of them
+        function hand() {
+          const b = $('#voices'),
+            of = [brush, dusk(), flat(), S.mix[PARTS[brush].id].e].join();
+          if (b.dataset.of === of) return;
+          b.dataset.of = of;
+          b.style.setProperty('--c', PARTS[brush].c[1][0]);
+          b.setAttribute('aria-label', `Instrument: ${PARTS[brush].name}. Choose another`);
+          b.replaceChildren(ic('grid'), el('i'), el('span', {}, S.mix[PARTS[brush].id].e ? PARTS[brush].e.name : PARTS[brush].name), el('span', { class: 'all' }, 'All'), ic('down2'));
+        }
+        // How loud each channel is right now. Falls slowly, so that a short note can be seen.
+        const vus = {},
+          wavelet = new Float32Array(512);
+        function meters() {
+          if (!G || !flat()) return false;
+          let most = 0;
+          const say2 = (k, a) => {
+            if (a) {
+              a.getFloatTimeDomainData(wavelet);
+              let top = 0;
+              for (const v of wavelet) top = Math.max(top, Math.abs(v));
+              // from 48 dB below full scale up
+              vus[k] = Math.max(clamp(1 + Math.log10(top + 1e-6) / 2.4, 0, 1), (vus[k] || 0) - 0.022);
+            }
+            most = Math.max(most, vus[k] || 0);
+            return vus[k] || 0;
+          };
+          if (rackOn()) for (const v of $('#panel').querySelectorAll('.vu')) v.style.setProperty('--v', say2(v.dataset.b, G.see[v.dataset.b]).toFixed(3));
+          $('#level').style.setProperty('--v', say2('all', G.see.all).toFixed(3));
+          return most > 0.004;
+        }
         function rack() {
+          hand();
           if (!rackOn()) return;
-          const id = [brush, S.key, S.scale, S.div, S.kit, stamp, S.mix[PARTS[brush].id].o, S.mix[PARTS[brush].id].e, minorish()].join();
+          const id = [brush, S.key, S.scale, S.div, S.kit, stamp, S.mix[PARTS[brush].id].o, S.mix[PARTS[brush].id].e, minorish(), shownBuses()].join();
           if (id === rackOf) {
             keepUp.forEach(f => f());
             return;
@@ -6222,28 +6352,21 @@
             el(
               'div',
               { class: 'line' },
-              el('span', { style: 'color:var(--soft)' }, 'Steps in a beat'),
-              el('i', { class: 'sp' }),
-              seg(
-                'Steps in a beat',
-                [2, 3, 4].map(v => [v, String(v)]),
-                S.div,
-                v => {
-                  edit(() => (S.div = v));
-                  whole();
-                }
-              )
-            ),
-            el(
-              'div',
-              { class: 'line' },
               dial('Swing', () => S.swing, v => steady(() => (S.swing = v)), 0, pct),
               dial('Room', () => S.air, v => (S.air = v), 0.45, pct),
-              el('i', { style: 'flex:2' })
+              el(
+                'span',
+                { class: 'of' },
+                'Steps in a beat',
+                seg('Steps in a beat', [2, 3, 4].map(v => [v, String(v)]), S.div, v => {
+                  edit(() => (S.div = v));
+                  whole();
+                })
+              )
             ),
             el('div', { class: 'line' }, el('span', { style: 'color:var(--soft)' }, 'Brush paints'), el('i', { class: 'sp' }), seg('Brush paints', STAMPS, stamp, setStamp)),
             el('h3', {}, 'Channels', el('span', { style: 'font-weight:400' }, 'Place, volume')),
-            ...BUSES.map(b => {
+            ...shownBuses().map(b => {
               const i = PI[b],
                 led = el('button', {
                   class: 'led',
@@ -6281,6 +6404,7 @@
                     busName(b)
                   ),
                   c,
+                  el('i', { class: 'vu', 'data-b': b }),
                   knob(`${busName(b)}, place`, () => m(b).p, v => (m(b).p = v), place(b), sideOf, -100),
                   knob(`${busName(b)}, volume`, () => m(b).v, v => (m(b).v = v), b === 'chords' ? 0.68 : 0.8, pct),
                   so
@@ -6295,15 +6419,17 @@
               show();
               return line;
             }),
+            el('button', { class: 'add', onclick: e => soundSheet({ from: e.currentTarget }) }, ic('plus'), 'Another instrument'),
             el('h3', {}, PARTS[brush].name),
             el(
               'div',
               { class: 'line' },
               dial(`${PARTS[brush].name}, echo`, () => m(me).d, v => (m(me).d = v), 0, pct),
               dial(`${PARTS[brush].name}, tone`, () => m(me).f, v => (m(me).f = v), 1, v => (v > 0.99 ? 'Open' : pct(v))),
-              el(
-                'span',
-                { style: 'display:grid;gap:4px;justify-items:end' },
+              dial(`${PARTS[brush].name}, drive`, () => m(me).r, v => (m(me).r = v), 0, pct),
+              dial(`${PARTS[brush].name}, chorus`, () => m(me).c, v => (m(me).c = v), 0, pct)
+            ),
+            el('div', { class: 'line' }, el('span', { style: 'color:var(--soft)' }, 'Octave'), el('i', { class: 'sp' }),
                 seg(
                   'Octave',
                   [
@@ -6316,7 +6442,8 @@
                     edit(() => (m(me).o = v));
                     hear(brush, 12);
                   }
-                ),
+                )),
+            el('div', { class: 'line' }, el('span', { style: 'color:var(--soft)' }, 'Sound'), el('i', { class: 'sp' }),
                 seg(
                   'Sound',
                   [
@@ -6327,7 +6454,6 @@
                   v => electrify([me], v, true)
                 )
               )
-            )
           );
           box.scrollTop = top;
           if (had >= 0) box.querySelectorAll('button,select,.kn')[had]?.focus({ preventScroll: true });
@@ -6423,6 +6549,113 @@
         }
         const louder = by => act2(() => chosen.forEach(x => (x.v = clamp(x.v + by, 0, 2))));
         // A second voice two rows above, which is a third in most scales.
+        function changeSheet(o) {
+          const ns = () => [...chosen].filter(x => !isHit(x)),
+            item = (icon, t, about, fn, off) =>
+              el(
+                'button',
+                {
+                  class: 'item a',
+                  disabled: off,
+                  onclick: () => {
+                    fn();
+                    changeSheet({ stay: 1 });
+                  }
+                },
+                ic(icon),
+                el('span', {}, el('b', {}, t), el('small', {}, about))
+              ),
+            n = ns(),
+            stacked = stacks(n).length;
+          openSheet(
+            'change',
+            'Change the notes',
+            [
+              el(
+                'div',
+                { class: 'list' },
+                item('note', 'Harmony', 'Adds a second voice, two rows above', harmony, !n.length),
+                item('up', 'Arpeggio', 'Plays notes that start together one after another', arpeggio, !stacked),
+                item('sketch', 'Strum', 'Lets notes that start together follow each other closely', strum, !stacked),
+                item('wipe', 'Chop', 'Cuts long notes into single steps', chop, !n.some(x => x.l > stepT())),
+                item('undo', 'Reverse', 'Plays them backwards', reverse, chosen.size < 2),
+                item('plus', 'Twice as slow', 'Stretches them over double the time', () => stretch(2), !chosen.size),
+                item('minus', 'Twice as fast', 'Squeezes them into half the time', () => stretch(0.5), !chosen.size),
+                item('grid', 'Tidy', 'Moves them to the nearest steps', tidy, !chosen.size)
+              )
+            ],
+            $('#change'),
+            o
+          );
+        }
+        // notes that start together on one instrument, lowest first
+        function stacks(ns) {
+          const by = new Map();
+          for (const n of ns) {
+            const k = n.t + '/' + n.p;
+            by.has(k) ? by.get(k).push(n) : by.set(k, [n]);
+          }
+          return [...by.values()].filter(a => a.length > 1).map(a => a.sort((x, y) => x.s - y.s));
+        }
+        function arpeggio() {
+          const u = stepT();
+          act2(ns => {
+            for (const a of stacks(ns)) {
+              const l = Math.max(...a.map(n => n.l)),
+                k = Math.max(a.length, Math.floor(l / u)),
+                t = a[0].t;
+              const gone = new Set(a);
+              S.notes = S.notes.filter(n => !gone.has(n));
+              a.forEach(n => chosen.delete(n));
+              for (let i = 0; i < k && t + i * u < total(); i++) {
+                const x = { ...a[i % a.length], t: t + i * u, l: u };
+                S.notes.push(x);
+                chosen.add(x);
+              }
+            }
+          });
+        }
+        function strum() {
+          act2(ns => {
+            for (const a of stacks(ns))
+              a.forEach((n, i) => {
+                const by = Math.min(i, n.l - 1);
+                n.t += by;
+                n.l -= by;
+              });
+          });
+        }
+        function stretch(k) {
+          const a = Math.min(...[...chosen].map(x => x.t)),
+            end = Math.max(...[...chosen].map(x => a + (x.t - a + (x.l || 1)) * k));
+          if (end > MOST * BT()) {
+            say(`A tune can have ${MOST} bars, so there is no room for that`, 3000);
+            return;
+          }
+          act2(() => {
+            const need = Math.ceil(end / BT());
+            if (need > S.bars) {
+              S.ch = Array.from({ length: need * 2 }, (_, i) => S.ch[i] ?? null);
+              S.bars = need;
+            }
+            for (const x of chosen) {
+              x.t = a + Math.round((x.t - a) * k);
+              if (x.l) x.l = Math.max(1, Math.round(x.l * k));
+            }
+          });
+          layout();
+        }
+        function tidy() {
+          const u = stepT(),
+            to = x => Math.round(x / u) * u;
+          act2(() => {
+            for (const x of chosen) {
+              const z = x.t + (x.l || 0);
+              x.t = Math.min(to(x.t), total() - u);
+              if (x.l) x.l = Math.max(u, to(z) - x.t);
+            }
+          });
+        }
         function harmony() {
           const was = S.notes.length;
           act2(ns => {
@@ -6529,16 +6762,15 @@
           const n = chosen.size,
             notes = [...chosen].filter(x => !isHit(x)),
             b = (icon, t, title, fn, off) => el('button', { class: 'tl', title, disabled: off, onclick: fn }, ic(icon), t),
-            ps = new Set(notes.map(x => x.p));
+            ps = new Set(notes.map(x => x.p)),
+            vs = new Set([...chosen].map(x => x.v)); // how loud they are, told when they agree
           $('#acts').replaceChildren(
-            el('output', {}, n ? many(n, 'note') : 'Nothing selected'),
+            el('output', {}, n ? many(n, 'note') + (vs.size === 1 ? ', ' + SIZES[[...vs][0]].toLowerCase() : '') : 'Nothing selected'),
             b('up', 'Up', 'Up a row. With Shift, an octave.', e => transpose(1, e.shiftKey), !notes.length),
             b('down', 'Down', 'Down a row. With Shift, an octave.', e => transpose(-1, e.shiftKey), !notes.length),
             b('minus', 'Softer', 'Softer', () => louder(-1), !n),
             b('plus', 'Louder', 'Louder', () => louder(1), !n),
-            b('note', 'Harmony', 'Adds a second voice, two rows above', harmony, !notes.length),
-            b('wipe', 'Chop', 'Cuts long notes into single steps', chop, !notes.some(x => x.l > stepT())),
-            b('undo', 'Reverse', 'Plays them backwards', reverse, n < 2),
+            el('button', { class: 'tl', id: 'change', title: 'More ways to change these notes', 'aria-haspopup': 'dialog', disabled: !n, onclick: () => changeSheet() }, ic('sketch'), 'Change'),
             b('code', 'Repeat', 'Copies them right after themselves (Ctrl or Cmd D)', duplicate, !n),
             b('box', 'Copy', 'Copy (Ctrl or Cmd C)', copy2, !n),
             b('open', 'Paste', 'Puts what you copied in the first bar on screen (Ctrl or Cmd V)', paste, !clip),
@@ -6827,10 +7059,11 @@
             const a = app.getBoundingClientRect(),
               r = at.getBoundingClientRect(),
               w = sheet.offsetWidth;
-            sheet.style.left = clamp(r.left - a.left + (o.down ? 0 : r.width / 2 - w / 2), 12, a.width - w - 12) + 'px';
-            if (o.down) {
+            const below = o.down || (r.top - a.top < a.height / 3 && at !== $('#rail'));
+            sheet.style.left = clamp(r.left - a.left + (below ? 0 : r.width / 2 - w / 2), 12, a.width - w - 12) + 'px';
+            if (below) {
               sheet.style.top = r.bottom - a.top + 8 + 'px';
-              sheet.style.maxHeight = a.height - (r.bottom - a.top) - 130 + 'px';
+              sheet.style.maxHeight = a.height - (r.bottom - a.top) - (deck() ? 24 : 130) + 'px';
             } else {
               const b = a.bottom - r.top + 10;
               sheet.style.bottom = b + 'px';
@@ -7377,7 +7610,8 @@
                       );
                     }
                   ),
-                  el('button', { class: 'chip', onclick: beat }, ic('sketch'), 'Suggest a beat')
+                  el('button', { class: 'chip', onclick: beat }, ic('sketch'), 'Suggest a beat'),
+                  el('button', { class: 'chip', onclick: () => beatSheet() }, ic('grid'), 'Patterns')
                 );
               if (i === brush)
                 sub = el(
@@ -7464,6 +7698,8 @@
                       { class: 'fx' },
                       knob('d', 'Echo', 0, () => m.d, v => pc(v) + '%'),
                       knob('f', 'Tone', 0, () => m.f, v => (v > 0.99 ? 'Open' : pc(v) + '%')),
+                      knob('r', 'Drive', 0, () => m.r, v => pc(v) + '%'),
+                      knob('c', 'Chorus', 0, () => m.c, v => pc(v) + '%'),
                       knob('p', 'Place', -100, () => m.p, side)
                     )
                   ];
@@ -8186,7 +8422,8 @@
             0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
           ];
         };
-        const PLAB = PARTS.map(p => lab(...rgb(p.c[0][0])));
+        const PLAB = PARTS.slice(0, 12).map( // the first twelve have the colours that pictures are matched to
+          p => lab(...rgb(p.c[0][0])));
         // How each scale moves: which chords may follow which, how bright each one sounds, and the one that leads home.
         const MOVES = {
           major: [{ 1: [4, 5, 6, 3], 2: [5, 4], 3: [6, 4], 4: [5, 1, 2], 5: [1, 6, 4], 6: [4, 2, 5, 3] }, { 4: 0.9, 1: 0.8, 5: 0.7, 3: 0.35, 2: 0.3, 6: 0.15 }, 5],
@@ -8584,13 +8821,14 @@
         const LONGEST = 600, // seconds of a recording that are listened to
           // General MIDI's 128 instruments, eight at a time, as the nearest one here. A star means its electronic version.
           GM = (
-            'piano piano piano* piano piano* piano* harp harp|chimes chimes vibes* vibes marimba marimba chimes harp|organ* organ* organ* organ organ organ organ organ|' +
-            'guitar guitar guitar* guitar* guitar* guitar* guitar* guitar*|bass bass bass bass bass bass bass* bass*|strings strings strings strings strings harp harp bass|' +
-            'strings strings strings* strings* strings strings strings* strings|trumpet trumpet trumpet trumpet trumpet trumpet trumpet* trumpet*|' +
-            'clarinet clarinet clarinet clarinet clarinet clarinet clarinet clarinet|flute flute flute flute flute flute flute flute|' +
-            'clarinet* flute* flute* flute* guitar* flute* flute* bass*|strings* strings* strings* strings* strings* strings* strings* strings*|' +
-            'harp* strings* chimes* harp* chimes* strings* strings* strings*|guitar guitar guitar harp vibes clarinet strings clarinet|' +
-            'chimes chimes marimba marimba marimba marimba marimba* chimes|guitar flute strings flute chimes strings strings marimba'
+            'piano piano piano* piano piano* piano* harpsi harpsi*|chimes chimes vibes* vibes marimba marimba chimes harp|' +
+            'organ* organ* organ* organ organ harmonica harmonica organ|guitar guitar guitar* guitar* guitar* guitar* guitar* guitar*|' +
+            'bass bass bass bass bass bass bass* bass*|violin strings strings strings strings pizz harp bass|' +
+            'strings strings strings* strings* harmonica* harmonica* strings* strings|trumpet trumpet horn trumpet horn trumpet trumpet* trumpet*|' +
+            'sax sax sax sax oboe oboe oboe clarinet|flute flute flute flute flute flute flute flute|' +
+            'clarinet* violin* flute* flute* guitar* flute* flute* bass*|harpsi* horn* strings* harmonica* strings* strings* strings* strings*|' +
+            'harp* strings* chimes* harp* chimes* strings* strings* strings*|guitar guitar guitar harp kalimba clarinet violin oboe|' +
+            'chimes chimes kalimba* marimba marimba marimba marimba* chimes|guitar flute strings flute chimes strings strings marimba'
           ).split(/[ |]/),
           // the drum map's 47 sounds, from 35 up, as one of our four
           GMD = '00111102020311313332333231011010332233221112223';
@@ -9982,6 +10220,9 @@
         tool('#keys2', 'keys', 'Keys');
         tool('#sketch', 'sketch', 'Sketch');
         tool('#mix', 'mix', 'Mix');
+        tool('#beats', 'drum', 'Beats');
+        $('#beats').onclick = () => beatSheet();
+        $('#voices').onclick = () => soundSheet();
         $('#undo').append(ic('undo'));
         $('#redo').append(ic('redo'));
         $('#mode').append(ic('sun', 'sun'), ic('moon', 'moon'));
@@ -10151,12 +10392,18 @@
           else if (e.key === 'Home') seek(0);
           else if (e.key === 'c') setStamp((stamp + 1) % 3);
           else if (e.key === 'm') $('#t-click').click();
+          else if (e.key === 'i') soundSheet();
+          else if (e.key === 'b') beatSheet();
           else if (e.key === 'r') $('#t-rec').click();
           else if (e.key === 'p' && flat()) $('#panels').click();
           else if (e.key === '+' || e.key === '=') zoomBy(-1);
           else if (e.key === '-') zoomBy(1);
           else if (e.key === '?') helpSheet();
           else if (e.key === '[' || e.key === ']') {
+            if (chosen.size) {
+              louder(e.key === ']' ? 1 : -1);
+              return;
+            }
             size = clamp(size + (e.key === ']' ? 1 : -1), 0, 2);
             sizes();
             say(SIZES[size] + ' notes', 1100);
@@ -10202,6 +10449,7 @@
           if (!S) return;
           sprites = new Map();
           rackOf = '';
+          sortNotes();
           layout();
           palette();
           freshen();
@@ -10319,7 +10567,7 @@
               start: () => S.notes.length,
               done: n => !act && S.notes.length > n
             },
-            { t: 'Pick another instrument', p: 'Each colour is one. Choose it, then paint with it.', at: near2('#palette'), start: () => brush, done: b => brush !== b },
+            { t: 'Pick another instrument', p: 'Each colour is one. Choose it, then paint with it.', at: near2('#palette', '#voices'), start: () => brush, done: b => brush !== b },
             {
               t: 'Give a bar its chord',
               p: 'Press a plus and choose one. The rows that fit it light up, so you can see what will sound right.',
@@ -10447,8 +10695,10 @@
         const SHORT = [
           ['Play or stop', 'Space'],
           ['Choose an instrument', '1 to 0'],
-          ['Quieter or louder brush', '[ ]'],
+          ['Quieter or louder brush, or selected notes', '[ ]'],
           ['One note, octave or chord', 'C'],
+          ['All instruments', 'I'],
+          ['Drum patterns', 'B'],
           ['Wipe', 'E'],
           ['Select notes', 'S'],
           ['Play from the letters', 'K'],
@@ -10462,6 +10712,121 @@
           ['Control panel, in the studio view', 'P'],
           ['Undo', 'Ctrl or Cmd Z']
         ];
+        // One bar each: drum lane by drum lane, the beats it plays on. o is soft and x is loud.
+        const BEATS = {
+          4: [
+            ['Rock', 'Straight and square', '0x 2x 2.5 | 1x 3x | 0 .5o 1 1.5o 2 2.5o 3 3.5o |'],
+            ['Four on the floor', 'A kick on every beat', '0x 1x 2x 3x | 1 3 | 0o .25o .75o 1o 1.25o 1.75o 2o 2.25o 2.75o 3o 3.25o 3.75o | .5 1.5 2.5 3.5'],
+            ['Half time', 'Wide and slow', '0x 1.5o 2.75 | 2x | 0 .5o 1 1.5o 2 2.5o 3 3.5o |'],
+            ['Hip hop', 'A lazy kick', '0x 1.75 2.5x | 1x 3x 3.75o | 0 .5o 1 1.5o 2 2.5o 3 3.5o | '],
+            ['Trap', 'Fast hats, a late snare', '0x .75 2.25x | 2x | 0 .25o .5 .75o 1 1.25o 1.5 1.75o 2 2.25o 2.5 2.75o 3 3.25o 3.5 3.75x | 1.5o'],
+            ['Funk', 'Busy, with quiet snares between', '0x .5 1.75 2.5x | 1x 1.75o 2.25o 3x 3.75o | 0 .25o .5 .75o 1 1.25o 1.5 1.75o 2 2.25o 2.5 2.75o 3 3.25o 3.5 3.75o |'],
+            ['Bossa nova', 'Light, with a leaning rhythm', '0x 1.5o 2x 3.5o | 0 .75 1.5 2.5 3.25 | 0o .5o 1o 1.5o 2o 2.5o 3o 3.5o |'],
+            ['One drop', 'Nothing on the first beat', '2x | 2x | .5 1.5 2.5 3.5 | 0o 1o 2o 3o'],
+            ['Swing', 'The ride leads', '0o 2o | 3.67o | 1 3 | 0x 1 1.67o 2x 3 3.67o'],
+            ['March', 'Two steps to a bar', '0x 2x | 0 .5o .75o 1x 1.5o 2 2.5o 2.75o 3x 3.25o 3.5o 3.75o | 1 3 | 0o']
+          ],
+          3: [
+            ['Waltz', 'One, two, three', '0x | 1o 2o | 1 2 |'],
+            ['Grand waltz', 'With a cymbal to start each bar', '0x | 1 2 2.5o | 1o 2o | 0'],
+            ['Jazz waltz', 'The ride leads', '0 1.67o | 2o | 1 | 0x 1 1.67o 2 2.67o'],
+            ['Slow three', 'A snare on the third beat', '0x 1.5o | 2x | 0 .5o 1 1.5o 2 2.5o |']
+          ]
+        };
+        function beatSheet(o) {
+          const a = loop ? loop.a : Math.round(view.to),
+            z = loop ? loop.b : Math.min(S.bars, a + view.n),
+            B = BT(),
+            lay2 = text => {
+              const lanes = text.split('|');
+              edit(() => {
+                S.hits = S.hits.filter(h => h.t < a * B || h.t >= z * B);
+                // sixteenths need a grid that shows them
+                if (S.div === 2 && /\.[27]5/.test(text)) S.div = 4;
+                for (let b = a; b < z; b++)
+                  lanes.forEach((l, d) => {
+                    for (const [, at, v] of l.matchAll(/([\d.]+)([ox]?)/g)) {
+                      let f = at % 1;
+                      if (S.div === 3 && f) f = f < 0.4 ? 1 / 3 : 2 / 3;
+                      S.hits.push({ d, t: b * B + Math.round((Math.floor(at) + f) * TPB), v: v === 'x' ? 2 : v === 'o' ? 0 : 1 });
+                    }
+                  });
+                S = clean(S);
+              });
+              whole();
+              load(kitFile()).catch(() => {});
+              if (!P.on) {
+                if (head < a * B || head >= z * B) head = a * B;
+                play();
+              }
+              beatSheet({ stay: 1 });
+            },
+            list = BEATS[S.beats] || [
+              ['Steady', 'A kick on one, a snare in the middle', `0x | ${Math.ceil(S.beats / 2)}x | ${Array.from({ length: S.beats }, (_, i) => `${i} ${i}.5o`).join(' ')} |`],
+              ['Pulse', 'The first beat, and a hat on the rest', `0x | | ${Array.from({ length: S.beats - 1 }, (_, i) => i + 1).join(' ')} |`]
+            ];
+          openSheet(
+            'beats',
+            'Drum patterns',
+            [
+              el('p', { class: 'note', style: 'margin:0 0 6px' }, `Fills ${z - a > 1 ? `bars ${a + 1} to ${z}` : `bar ${a + 1}`}, ${loop ? 'the loop' : 'the bars on screen'}, and replaces the drums there.`),
+              el(
+                'div',
+                { class: 'list' },
+                list.map(([t, about, x]) => el('button', { class: 'item a', onclick: () => lay2(x) }, ic('drum'), el('span', {}, el('b', {}, t), el('small', {}, about)))),
+                el(
+                  'button',
+                  { class: 'item a', onclick: () => lay2('') },
+                  ic('bin'),
+                  el('span', {}, el('b', {}, 'No drums'), el('small', {}, 'Clears them from these bars'))
+                )
+              )
+            ],
+            $('#beats').offsetWidth ? $('#beats') : $('#mix'),
+            o
+          );
+        }
+        // Every instrument by family, each with the name of its electronic version
+        function soundSheet(o) {
+          const used = new Set(S.notes.map(n => n.p)),
+            e = S.mix[PARTS[brush].id].e;
+          openSheet(
+            'sounds',
+            'Instruments',
+            [
+              row(PARTS[brush].name, seg('Sound', [[0, 'Acoustic'], [1, 'Electronic']], e, v => {
+                electrify([PARTS[brush].id], v, true);
+                soundSheet({ stay: 1 });
+              })),
+              ...FAMILIES.flatMap(([t, ids]) => [
+                el('h3', {}, t),
+                el(
+                  'div',
+                  { class: 'sounds', role: 'group', 'aria-label': t },
+                  ids.split(' ').map(id => {
+                    const i = PI[id];
+                    return el(
+                      'button',
+                      {
+                        'aria-pressed': String(i === brush),
+                        style: `--c:${PARTS[i].c[dusk()][0]}`,
+                        onclick: () => {
+                          take2(i);
+                          soundSheet({ stay: 1 });
+                        }
+                      },
+                      flat() ? el('i') : blob(i, 40, 26, S.mix[id].e),
+                      el('span', {}, el('b', {}, PARTS[i].name + (used.has(i) ? ' •' : '')), el('small', {}, PARTS[i].e.name))
+                    );
+                  })
+                )
+              ]),
+              el('p', { class: 'note' }, 'The small name is the electronic version. A dot marks the ones in this tune.')
+            ],
+            o?.from || $('#voices'),
+            { ...o }
+          );
+        }
         function helpSheet(o) {
           openSheet(
             'help',

@@ -12,7 +12,7 @@ DOCS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 # The page keeps everything to itself, so the test adds one line to the copy it opens.
 HOOK = '''window.T = { get S() { return S; }, get L() { return L; }, get panel() { return panel; }, P, TUNES, make, whole, view, snap, total, rowsOf, rowY,
   events, bounce, toCode, fromCode, setScale, setBars, setBeats, double, clean, midi, wav, ready, PARTS, openFile, kitFile, chosen, jam, inTune, get loop() { return loop; }, get brought() { return brought; },
-  get head() { return head; }, where, get tour() { return tour; } };\n'''
+  get head() { return head; }, where, dab, get tour() { return tour; } };\n'''
 failed = []
 
 
@@ -323,7 +323,7 @@ def midi_files(browser, url):
     tune += [(192, [67, 0]), (0, [0x81, 36, 0])]
     give(page, 'waltz.mid', midi_file(tune, kind=0))
     seen = page.evaluate(HEARD)
-    check('a plain old MIDI file is read: strings and a bass, in three', [n[3] for n in seen if n[0] == 'strings'] == [67, 69, 71, 72, 74, 72, 71, 67] and ['bass', 0, 9, 36] in seen
+    check('a plain old MIDI file is read: a violin and a bass, in three', [n[3] for n in seen if n[0] == 'violin'] == [67, 69, 71, 72, 74, 72, 71, 67] and ['bass', 0, 9, 36] in seen
           and page.evaluate('[T.S.bpm, T.S.beats, T.S.bars, T.S.key, T.S.scale].join()') in ('100,3,3,0,major', '100,3,3,7,major'), (seen, page.evaluate('[T.S.bpm, T.S.beats, T.S.bars, T.S.key, T.S.scale]')))
     page.select_option('#sheet select >> nth=1', label='Trumpet')
     check('a voice can be given to another instrument', page.evaluate("T.S.notes.filter(n => T.PARTS[n.p].id === 'trumpet').length") == 8)
@@ -332,7 +332,7 @@ def midi_files(browser, url):
     page.keyboard.press('Escape')
     page.click('#undo')
     page.click('#undo')
-    check('undo gives it back', [n[0] for n in page.evaluate(HEARD)].count('strings') == 8)
+    check('undo gives it back', [n[0] for n in page.evaluate(HEARD)].count('violin') == 8)
     page.click('#tune')
     page.click('#sheet button:has-text("Change how the file was read")')
     check('the choices can be opened again', page.evaluate('T.panel?.kind') == 'bring')
@@ -457,7 +457,9 @@ def selecting(browser, url):
     check('repeating puts a copy in the next bar', page.evaluate('T.S.notes.map(n => n.t / 6)') == [2, 6, 10, 14] and page.evaluate('T.S.hits.length') == 2, page.evaluate('T.S.notes'))
     page.keyboard.press('ArrowUp')
     check('the arrows move only the copy', page.evaluate('T.S.notes.map(n => n.s)') == [9, 12, 11, 14], page.evaluate('T.S.notes.map(n => n.s)'))
-    page.click('#acts button:has-text("Harmony")')
+    page.click('#change')
+    page.click('#sheet button:has-text("Harmony")')
+    page.keyboard.press('Escape')
     check('harmony adds a voice two rows above', sorted(page.evaluate('T.S.notes.slice(4).map(n => n.s)')) == [14, 17], page.evaluate('T.S.notes'))
     page.select_option('#acts select', label='Flute')
     check('they can change instrument', page.evaluate('T.S.notes.filter(n => T.PARTS[n.p].id === "flute").length') == 2, page.evaluate('T.S.notes'))
@@ -525,7 +527,9 @@ def studio_view(browser, url):
         if w == 1440:
             page.click('#play')
             page.evaluate('T.setBars(4)')
-            page.click('#palette button >> nth=3')
+            page.click('#voices')
+            page.click('.sounds button:has-text("Flute")')
+            page.keyboard.press('Escape')
             n = page.evaluate('T.S.notes.length')
             drag(page, (9, 14), (11, 14))
             check('painting works in the studio view', page.evaluate('T.S.notes.length') == n + 1)
@@ -615,7 +619,9 @@ def panel_and_tools(browser, url):
     page.click('#panel [aria-label="Mute Piano"]')
     check('a light mutes its channel', page.evaluate('T.S.mix.piano.m') == 1)
     page.click('#panel [aria-label="Mute Piano"]')
-    page.click('#panel .nm:text-is("Flute")')
+    page.click('#panel .add')
+    page.click('.sounds button:has-text("Flute")')
+    page.keyboard.press('Escape')
     page.click('#panel .seg button:text-is("Chord")')
     n = len(notes(page))
     drag(page, (8, 2), (9, 2))
@@ -639,10 +645,11 @@ def panel_and_tools(browser, url):
     page.keyboard.press('s')
     page.keyboard.press('Control+a')
     n = len(notes(page))
-    page.click('#acts button:has-text("Chop")')
+    page.click('#change')
+    page.click('#sheet button:has-text("Chop")')
     chopped = notes(page)
     check('chop cuts notes into steps', len(chopped) > n and all(x[2] == 1 for x in chopped), chopped)
-    page.click('#acts button:has-text("Reverse")')
+    page.click('#sheet button:has-text("Reverse")')
     end = max(x[1] + x[2] for x in chopped)
     start = min(x[1] for x in chopped)
     check('reverse turns them round', sorted(x[1] for x in notes(page)) == sorted(start + end - x[1] - x[2] for x in chopped), notes(page))
@@ -654,9 +661,76 @@ def panel_and_tools(browser, url):
     check('a part can be named', page.evaluate('JSON.stringify(T.S.marks)') == '[{"b":0,"n":"Verse"}]' and 'Verse' in page.inner_text('#rail'), page.evaluate('T.S.marks'))
     check('a code keeps the name', page.evaluate('T.toCode().then(T.fromCode).then(o => T.clean(o).marks[0].n)') == 'Verse')
     check('broken names are dropped', page.evaluate("T.clean({ ...JSON.parse(T.snap()), marks: [null, { b: 99, n: 'x' }, { b: 1 }, { b: 2.5, n: 'y' }, { b: 3, n: 'ok' }] }).marks") == [{'b': 3, 'n': 'ok'}])
+    # loudness is thickness, whichever instrument is in hand
+    tall = page.evaluate("[0, 1, 2].map(v => T.dab({ p: 5, t: 0, l: 6, s: 7, v }).h)")
+    check('a louder note is a thicker block', tall[0] < tall[1] * 0.7 and tall[1] < tall[2] * 0.7, tall)
+    page.keyboard.press('Escape')
+    page.click('#beats')
+    page.click('#sheet button:has-text("Funk")')
+    hits = page.evaluate('T.S.hits.filter(h => h.t < 48).map(h => h.d * 100 + h.t)')
+    check('a drum pattern fills the bars on screen', {0, 6, 21, 30} <= set(hits) and page.evaluate('T.P.on && T.S.div') == 4 and page.evaluate('Math.max(...T.S.hits.map(h => h.t)) < (T.view.to + T.view.n) * 48'), hits)
+    page.click('#sheet button:has-text("No drums")')
+    check('and can be taken out again', page.evaluate('T.S.hits.length') == 0)
+    page.keyboard.press('Escape')
+    page.evaluate('T.P.on') and page.click('#play')
     page.keyboard.press('p')
     check('the panel closes, and gives its room back', not page.is_visible('#panel') and page.evaluate("document.querySelector('#stage').getBoundingClientRect().right") > 1400)
     check('no errors, panel', not page.errors, page.errors)
+    ctx.close()
+
+
+def changes(browser, url):
+    ctx, page = open_page(browser, url, 1440, 900)
+    page.click('#blank')
+    page.wait_for_timeout(500)
+    page.keyboard.press('c')
+    page.keyboard.press('c')  # a chord under each stroke
+    drag(page, (0, 2), (7, 2))
+    page.keyboard.press('s')
+    page.keyboard.press('Control+a')
+    do = lambda t: page.click(f'#sheet button:has-text("{t}")')
+    page.click('#change')
+    before = page.evaluate('T.snap()')
+    do('Arpeggio')
+    got = sorted(n[1:] for n in notes(page))
+    check('an arpeggio plays the chord one note at a time', [n[0] for n in got] == list(range(8)) and {n[1] for n in got} == {1} and len({n[2] for n in got}) == 3, got)
+    page.click('#undo')
+    check('undo gives the chord back', page.evaluate('T.snap()') == before)
+    page.keyboard.press('Escape')
+    page.is_visible('#acts') or page.keyboard.press('s')
+    page.keyboard.press('Control+a')
+    page.click('#change')
+    do('Strum')
+    check('a strum spreads it a little', page.evaluate('T.S.notes.map(n => [n.t, n.t + n.l]).sort()') == [[0, 48], [1, 48], [2, 48]], page.evaluate('T.S.notes'))
+    do('Tidy')
+    check('tidy puts it back on the grid', page.evaluate('T.S.notes.map(n => [n.t, n.l])') == [[0, 48]] * 3, page.evaluate('T.S.notes'))
+    do('Twice as fast')
+    check('half the time', page.evaluate('T.S.notes.map(n => n.l)') == [24] * 3)
+    for _ in range(4):
+        do('Twice as slow')
+    check('double the time makes room when it runs out', page.evaluate('[T.S.notes[0].l, T.S.bars, T.S.ch.length]') == [384, 8, 16], page.evaluate('[T.S.notes[0].l, T.S.bars, T.S.ch.length]'))
+    page.keyboard.press('Escape')
+    page.keyboard.press('Escape')
+    # a plain piano note in the first bar is the yardstick, because an export sets its own level
+    sound = """async m => { const t = T.make({ title: 't', set: { bars: 2, air: 0 }, n: {}, ch: '-' }); t.notes = [{ p: 0, t: 0, l: 48, s: 7, v: 1 }, { p: 1, t: 48, l: 48, s: 7, v: 1 }]; Object.assign(t.mix.guitar, m); Object.assign(T.S, t); T.whole();
+      const b = await T.bounce(), bar = 44100 * 60 / T.S.bpm * T.S.beats | 0, cut = (c, i) => b.getChannelData(c).slice(i + 4000, i + 40000), rms = a => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
+      const l = cut(0, bar), r = cut(1, bar), f = 440 * 2 ** ((67 + (T.PARTS[1].shift || 0) - 69) / 12) / 44100;
+      const at = k => { let c = 0, s = 0; l.forEach((v, i) => { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / l.length); c += v * w * Math.cos(2 * Math.PI * f * k * i); s += v * w * Math.sin(2 * Math.PI * f * k * i); }); return Math.hypot(c, s); };
+      return [rms(l) / rms(cut(0, 0)), (at(3) + at(5) + at(7)) / at(1), rms(l.map((v, i) => v - r[i])) / rms(l)]; }"""
+    plain, some, wide, driven = (page.evaluate(sound, {'p': 0, **m}) for m in ({}, {'r': 0.25}, {'c': 1}, {'r': 1}))
+    check('drive adds overtones and keeps the level', driven[1] > plain[1] * 2 and all(0.6 < x[0] / plain[0] < 1.6 for x in (some, driven)), (plain, some, driven))
+    check('chorus makes it wide', plain[2] < 0.05 and wide[2] > 0.15, (plain, wide))
+    check('they are saved with the tune', page.evaluate('T.toCode().then(T.fromCode).then(o => T.clean(o).mix.guitar.r)') == 1)
+    page.keyboard.press('i')
+    check('every instrument is in the list, once', page.evaluate("[...document.querySelectorAll('.sounds b')].map(b => b.textContent.replace(' •', '')).sort().join() === T.PARTS.map(p => p.name).sort().join()"))
+    page.keyboard.press('Escape')
+    page.keyboard.press('v')
+    page.evaluate("Object.assign(T.S, T.make(T.TUNES.find(t => t.title === 'Harbour Fair'))); T.whole()")
+    page.click('#play')
+    page.wait_for_function("+getComputedStyle(document.querySelector('#level')).getPropertyValue('--v') > 0.3 && +getComputedStyle(document.querySelector('.vu[data-b=harmonica]')).getPropertyValue('--v') > 0.2", timeout=60000)
+    check('the meters move with the music, and only where there is some', page.evaluate("+(document.querySelector('.vu[data-b=violin]').style.getPropertyValue('--v') || 0)") < 0.1)
+    page.click('#play')
+    check('no errors, changes', not page.errors, page.errors)
     ctx.close()
 
 
@@ -735,7 +809,7 @@ def sounds(browser, url):
         kit = page.evaluate('T.S.kit')
         loud = [page.evaluate(solo, {'notes': [], 'hits': [{'d': d, 't': 0, 'v': 1}], 'kit': kit})[0] for d in range(4)]
         check(f'every sound of the {name.lower()} kit is there', min(loud) > 0.05, loud)
-    check('there are twelve instruments and six kits', page.evaluate('T.PARTS.length') == 12 and len(names) == 6, names)
+    check('there are twenty instruments and six kits', page.evaluate('T.PARTS.length') == 20 and len(names) == 6, names)
     check('no errors, sounds', not page.errors, page.errors)
     ctx.close()
 
@@ -772,7 +846,7 @@ if __name__ == '__main__':
     with sync_playwright() as p:
         browser = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
         only = sys.argv[1:]  # name parts to run just those
-        for part in (by_mouse, by_finger, examples_and_exports, electronic, sounds, picture, midi_files, recordings, every_screen, long_tunes, selecting, playing_live, studio_view, play_bar, panel_and_tools, guided_intro):
+        for part in (by_mouse, by_finger, examples_and_exports, electronic, sounds, picture, midi_files, recordings, every_screen, long_tunes, selecting, playing_live, studio_view, play_bar, panel_and_tools, changes, guided_intro):
             if not only or part.__name__ in only:
                 part(browser, url)
         browser.close()
