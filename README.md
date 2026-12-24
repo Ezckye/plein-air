@@ -64,7 +64,7 @@ The instruments are recordings that their makers placed in the public domain: [V
 
 Recordings are turned into notes with [basic-pitch](https://github.com/spotify/basic-pitch-ts) by Spotify. MP3 files are made with [LAME](https://lame.sourceforge.net) through [lamejs](https://github.com/zhuker/lamejs). The lettering is [Cormorant](https://github.com/CatharsisFonts/Cormorant). Their notices are in [docs/licenses.txt](docs/licenses.txt).
 
-Of the fifteen example tunes, five were written for this page. The rest arrange music in the public domain: Bach, Beethoven, Grieg, Leontovych, Pachelbel, Satie, Tchaikovsky, *Greensleeves* and *When the Saints Go Marching In*.
+Of the sixteen example tunes, five were written for this page. The rest arrange music in the public domain: Bach, Beethoven, Grieg, Leontovych, Pachelbel, Satie, Tchaikovsky, *Greensleeves* and *When the Saints Go Marching In*.
 
 ## License
 
