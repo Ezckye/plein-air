@@ -11,7 +11,12 @@ A music composer you play by painting. Drag a brush across the sky, and recorded
 - Drag along a row to hold a note, or across rows for a run. A bigger brush plays louder.
 - Give each bar a chord, or two. The rows that belong to it light up, so you can see which notes will fit.
 - Six drum kits are painted into the field: jazz, by hand, electronic, Latin, orchestra and lo-fi.
-- Any key, ten scales, swing, a mixer, and **Sketch**, which improvises over your chords.
+- Any key, ten scales, swing, up to 256 bars, and **Sketch**, which improvises over your chords.
+- Press **Select** to drag a box around notes, then move, repeat, copy, harmonise or delete them together.
+- Press **Keys** to play from your computer's keyboard or a MIDI keyboard, and record it onto the canvas over a click.
+- Press a bar in the overview for its menu, where one bar or several can be looped, copied, cleared or removed.
+- The mixer sets volume, echo, tone and place from left to right for every instrument.
+- The **studio view**, a button in the header, takes the paint off: the same tune and tools as a plain, dark piano roll.
 - Open a MIDI file or a recording (WAV, MP3 and whatever else the browser plays), and it becomes a tune to edit. Choose which instrument takes each part, or leave parts out.
 - Give it a picture, and it writes a tune from it: the outline becomes the melody, the colours pick the instruments, and light, warmth and detail set the scale, chords and speed. Use **Open a picture or song**, or drop or paste a file anywhere. Files never leave your device.
 - Save an MP3, a picture of the painting, or MIDI and WAV for music software. **Copy as a code** turns a tune into text that opens on another device.
@@ -40,10 +45,10 @@ Everything is in `docs/index.html`, in this order: the page and its styles, scal
 
 Known limits:
 
-- A tune is at most 64 bars and always loops as a whole. A longer file can start at any bar.
+- A tune is at most 256 bars. A longer file can start at any bar.
 - A recording comes back as a sketch, not a score. In tests on tunes with known notes, a piano piece kept nearly all of its notes, while a full band with drums kept about six in ten. Voices and dense mixes do worse. Only the first ten minutes are heard.
 - A tune keeps one speed and one time signature.
-- There is no microphone or MIDI keyboard input.
+- MIDI keyboards work only where the browser supports them, which leaves out Safari. There is no microphone input.
 
 ## Test
 

@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 DOCS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs')
 # The page keeps everything to itself, so the test adds one line to the copy it opens.
 HOOK = '''window.T = { get S() { return S; }, get L() { return L; }, get panel() { return panel; }, P, TUNES, make, whole, view, snap, total, rowsOf, rowY,
-  events, bounce, toCode, fromCode, setScale, setBars, setBeats, double, clean, midi, wav, ready, PARTS, openFile, kitFile, get brought() { return brought; } };\n'''
+  events, bounce, toCode, fromCode, setScale, setBars, setBeats, double, clean, midi, wav, ready, PARTS, openFile, kitFile, chosen, jam, inTune, get loop() { return loop; }, get brought() { return brought; } };\n'''
 failed = []
 
 
@@ -334,11 +334,11 @@ def midi_files(browser, url):
     page.click('#sheet button:has-text("Change how the file was read")')
     check('the choices can be opened again', page.evaluate('T.panel?.kind') == 'bring')
     page.keyboard.press('Escape')
-    long = [(0, b'\xc0\0')] + [e for i in range(400) for e in ((0, [0x90, 60 + i // 4 % 12, 90]), (96, [0x80, 60 + i // 4 % 12, 0]))]
+    long = [(0, b'\xc0\0')] + [e for i in range(1200) for e in ((0, [0x90, 60 + i // 4 % 12, 90]), (96, [0x80, 60 + i // 4 % 12, 0]))]
     give(page, 'long.mid', midi_file(long))
     first = page.evaluate('T.S.notes[0].s')
     page.evaluate("() => { const r = document.querySelector('#bring-from'); r.value = 3; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); }")
-    check('a file longer than the canvas can start later', page.evaluate('T.S.bars') == 64 and page.evaluate("(T.S.notes.find(n => n.t === 0).s - %d + 12) %% 12" % first) == 2, (page.evaluate('T.S.bars'), first, page.evaluate('T.S.notes[0].s')))
+    check('a file longer than the canvas can start later', page.evaluate('T.S.bars') == 256 and page.evaluate("(T.S.notes.find(n => n.t === 0).s - %d + 12) %% 12" % first) == 2, (page.evaluate('T.S.bars'), first, page.evaluate('T.S.notes[0].s')))
     was = page.evaluate('T.snap()')
     check('a long tune fits in a code', page.evaluate('T.toCode().then(T.fromCode).then(o => JSON.stringify(o) === T.snap())'))
     for name, data in (('empty.mid', midi_file([(0, b'\xc0\0')])), ('cut.mid', b'MThd\0\0'), ('noise.mid', bytes(range(256)) * 4), ('noise.wav', b'RIFF\0\0\0\0WAVE' + bytes(range(256)))):
@@ -388,6 +388,150 @@ def recordings(browser, url):
             give(page, 'quiet.wav', quiet.getvalue())
             check('silence is said to be silence', 'silent' in page.inner_text('#say') and page.evaluate('T.snap()') == was, page.inner_text('#say'))
         check(f'no errors, recording, {how}', not page.errors, page.errors)
+        ctx.close()
+
+
+def long_tunes(browser, url):
+    """many bars, bars that go round, and several bars at once"""
+    ctx, page = open_page(browser, url, 1440, 900)
+    page.click('#hear')
+    page.wait_for_function('T.P.on', timeout=60000)
+    page.click('#play')
+    page.evaluate('() => { while (T.S.bars * 2 <= 256) T.double(); T.setBars(256); }')
+    page.wait_for_timeout(600)
+    wide = page.eval_on_selector_all('#rail button', 'all => [all.length, Math.min(...all.map(b => b.getBoundingClientRect().width))]')
+    check('256 bars fit in the overview, in groups big enough to press', wide[0] < 80 and wide[1] >= 19, wide)
+    check('a long tune fits in a code', page.evaluate('T.toCode().then(T.fromCode).then(o => JSON.stringify(o) === T.snap())'))
+    now = page.evaluate('T.snap()')
+    page.reload()
+    page.wait_for_function('window.T')
+    check('a long tune is still there after a reload', page.evaluate('T.S.notes.length') > 1200 and page.evaluate('T.snap()') == now)
+    rail = page.locator('#rail').bounding_box()
+    page.mouse.click(rail['x'] + rail['width'] * 201.5 / 256, rail['y'] + 12)
+    page.wait_for_timeout(500)
+    check('a press on the overview goes to the bar under it', page.evaluate('T.view.to') == 200, page.evaluate('T.view.to'))
+
+    page.evaluate('T.setBars(8)')
+    page.click('#rail button >> nth=0')
+    page.wait_for_timeout(400)
+    if page.evaluate('T.panel === null'):
+        page.click('#rail button >> nth=0')
+    page.select_option('#bar-z', label='2')
+    bars = "([a, b]) => T.S.notes.filter(n => n.t >= a * 48 && n.t < b * 48).map(n => [n.p, n.t - a * 48, n.s].join()).sort().join(' ')"
+    first = page.evaluate(bars, [0, 2])
+    page.click('text=Copy them to the end')
+    check('two bars can be copied to the end', page.evaluate('T.S.bars') == 10 and first != '' and page.evaluate(bars, [8, 10]) == first, page.evaluate('T.S.bars'))
+    page.evaluate('() => { T.view.to = T.view.off = 0; T.whole(); }')
+    page.keyboard.press('Escape')
+    page.focus('#board')
+    page.keyboard.press('l')
+    check('L loops the bars on screen', page.evaluate('[T.loop.a, T.loop.b]') == [0, 4], page.evaluate('T.loop'))
+    check('a count that grows stays inside the loop', page.evaluate('[0, 191, 192, 200, 400].map(T.inTune)') == [0, 191, 0, 8, 16], page.evaluate('[0, 191, 192, 200, 400].map(T.inTune)'))
+    page.keyboard.press('l')
+    check('and L again lets the whole tune play', page.evaluate('T.loop') is None)
+    plain, echo = page.evaluate("""async () => { const loud = async () => { const x = (await T.bounce()).getChannelData(0), n = x.length; let s = 0; for (let i = 88200; i < 132300; i++) s += x[i] * x[i]; return [n, s]; };
+      Object.assign(T.S, T.clean({ bars: 1, notes: [{ p: 0, t: 0, l: 12, s: 7, v: 2 }] })); T.whole(); const a = await loud(); T.S.mix.piano.d = 1; T.whole(); return [a, await loud()]; }""")
+    check('an echo rings on after the note, and is saved with it', echo[0] > plain[0] and echo[1] > 4 * plain[1], (plain, echo))
+    check('a tune saved before this existed has no echo, and its parts where they were', page.evaluate("() => { const o = JSON.parse(T.snap()); for (const k in o.mix) for (const f of 'dfp') delete o.mix[k][f]; const m = T.clean(o).mix; return m.guitar.p === -0.34 && Object.values(m).every(x => x.d === 0 && x.f === 1); }"))
+    check('no errors, long tunes', not page.errors, page.errors)
+    ctx.close()
+
+
+def selecting(browser, url):
+    ctx, page = open_page(browser, url, 1440, 900)
+    page.click('#blank')
+    page.wait_for_timeout(1500)
+    drag(page, (0, 4), (1, 4))
+    drag(page, (4, 6), (5, 6))
+    drag(page, (2, -1), (2, -1))
+    page.click('#select')
+    drag(page, (0, 10), (6, -1.2))
+    check('a box selects notes and drums', page.evaluate('T.chosen.size') == 3, page.evaluate('T.chosen.size'))
+    drag(page, (0, 4), (2, 5))
+    moved = page.evaluate('[T.S.notes.map(n => [n.t / 6, n.s]), T.S.hits.map(h => h.t / 6)]')
+    check('dragging one of them moves them all', moved == [[[2, 9], [6, 12]], [4]], moved)
+    page.keyboard.press('Control+d')
+    check('repeating puts a copy in the next bar', page.evaluate('T.S.notes.map(n => n.t / 6)') == [2, 6, 10, 14] and page.evaluate('T.S.hits.length') == 2, page.evaluate('T.S.notes'))
+    page.keyboard.press('ArrowUp')
+    check('the arrows move only the copy', page.evaluate('T.S.notes.map(n => n.s)') == [9, 12, 11, 14], page.evaluate('T.S.notes.map(n => n.s)'))
+    page.click('#acts button:has-text("Harmony")')
+    check('harmony adds a voice two rows above', sorted(page.evaluate('T.S.notes.slice(4).map(n => n.s)')) == [14, 17], page.evaluate('T.S.notes'))
+    page.select_option('#acts select', label='Flute')
+    check('they can change instrument', page.evaluate('T.S.notes.filter(n => T.PARTS[n.p].id === "flute").length') == 2, page.evaluate('T.S.notes'))
+    page.keyboard.press('Delete')
+    check('and be deleted', page.evaluate('T.S.notes.length') == 4 and page.evaluate('T.S.hits.length') == 1, page.evaluate('T.S.notes.length'))
+    for _ in range(6):
+        page.keyboard.press('Control+z')
+    check('every step can be undone', page.evaluate('T.S.notes.map(n => [n.t / 6, n.s])') == [[0, 7], [4, 11]], page.evaluate('T.S.notes'))
+    page.keyboard.press('Control+a')
+    page.keyboard.press('Control+c')
+    page.evaluate('() => { T.setBars(1); }')
+    page.keyboard.press('Control+v')
+    page.keyboard.press('Control+d')
+    check('a copy that needs room makes the tune longer', page.evaluate('T.S.bars') == 2 and page.evaluate('T.S.notes.length') == 4, page.evaluate('T.S.bars'))
+    page.keyboard.press('Escape')
+    page.keyboard.press('Escape')
+    check('escape goes back to painting', page.is_visible('#palette') and not page.is_visible('#acts'))
+    check('no errors, selecting', not page.errors, page.errors)
+    ctx.close()
+
+
+def playing_live(browser, url):
+    ctx, page = open_page(browser, url, 1440, 900)
+    page.click('#blank')
+    page.wait_for_function("T.ready('piano') && T.ready('drums')", timeout=60000)
+    page.wait_for_timeout(1300)
+    before = page.evaluate('T.snap()')
+    page.keyboard.press('k')
+    page.keyboard.press('d')
+    check('keys play without painting when nothing is recorded', page.evaluate('T.snap()') == before and page.is_visible('#jam'))
+    page.click('#jam button:has-text("Record")')
+    page.wait_for_function('T.P.on')
+    page.keyboard.down('a')  # held from before the count is over, so it is not part of the take
+    page.keyboard.up('a')
+    page.wait_for_function('document.querySelector("#chords .now") || performance.now() && T.P.pos > 14', timeout=20000)
+    page.keyboard.down('q')
+    page.wait_for_timeout(1250)
+    page.keyboard.up('q')
+    page.keyboard.press('1')
+    held = page.evaluate('T.S.notes.map(n => [n.t % 6, n.l / 12, n.s])')
+    check('a held key becomes a held note on the grid, an octave up', len(held) == 1 and held[0][0] == 0 and 1 <= held[0][1] <= 3 and held[0][2] == 12, held)
+    check('a number plays a drum into the take', page.evaluate('T.S.hits.map(h => [h.d, h.t % 6].join())') == ['0,0'], page.evaluate('T.S.hits'))
+    page.click('#jam button:has-text("Stop")')
+    check('stopping the take stops the tune', not page.evaluate('T.P.on') and not page.evaluate('T.jam.rec'))
+    page.keyboard.press('Control+z')
+    check('one undo takes the whole take off', page.evaluate('T.snap()') == before)
+    page.click('#jam button:has-text("Done")')
+    check('the tools come back', page.is_visible('#tools') and not page.is_visible('#jam'))
+    check('no errors, live', not page.errors, page.errors)
+    ctx.close()
+
+
+def studio_view(browser, url):
+    for w, h in ((1440, 900), (1000, 700), (390, 720)):
+        ctx, page = open_page(browser, url, w, h, touch=w < 900)
+        page.click('#hear')
+        page.wait_for_function('T.P.on', timeout=60000)
+        tune = page.evaluate('T.snap()')
+        inside = "() => [...document.querySelectorAll('#bar > :not(i), #dock button, #tools > *')].filter(e => e.offsetWidth && !e.closest('#palette, #acts')).every(e => { const r = e.getBoundingClientRect(); return r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; })"
+        check(f'every tool is on screen at {w} x {h}', page.evaluate(inside))
+        page.click('#studio')
+        page.wait_for_timeout(700)
+        check(f'the studio view plays on, with the same tune, at {w} x {h}', page.evaluate('T.P.on') and page.evaluate('T.snap()') == tune and page.evaluate("getComputedStyle(document.querySelector('#art')).visibility") == 'hidden')
+        check(f'every tool is on screen in the studio view at {w} x {h}', page.evaluate(inside) and page.evaluate('document.documentElement.scrollWidth') <= w)
+        if w == 1440:
+            page.click('#play')
+            page.evaluate('T.setBars(4)')
+            page.click('#palette button >> nth=3')
+            n = page.evaluate('T.S.notes.length')
+            drag(page, (9, 14), (11, 14))
+            check('painting works in the studio view', page.evaluate('T.S.notes.length') == n + 1)
+            page.reload()
+            page.wait_for_function('window.T')
+            check('the studio view is remembered', page.evaluate("document.documentElement.dataset.look") == 'studio' and page.is_visible('#pos'))
+        page.click('#studio')
+        check(f'and the painting comes back at {w} x {h}', page.evaluate("getComputedStyle(document.querySelector('#art')).visibility") == 'visible')
+        check(f'no errors, studio, {w} x {h}', not page.errors, page.errors)
         ctx.close()
 
 
@@ -447,7 +591,7 @@ if __name__ == '__main__':
     with sync_playwright() as p:
         browser = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
         only = sys.argv[1:]  # name parts to run just those
-        for part in (by_mouse, by_finger, examples_and_exports, electronic, sounds, picture, midi_files, recordings, every_screen):
+        for part in (by_mouse, by_finger, examples_and_exports, electronic, sounds, picture, midi_files, recordings, every_screen, long_tunes, selecting, playing_live, studio_view):
             if not only or part.__name__ in only:
                 part(browser, url)
         browser.close()

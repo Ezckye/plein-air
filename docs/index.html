@@ -540,6 +540,9 @@
           place-items: center;
           flex: none;
         }
+        #pos {
+          display: none;
+        }
         .ib:disabled {
           opacity: 0.32;
           cursor: default;
@@ -622,13 +625,17 @@
           #tune {
             display: none;
           }
+          #bar .ib {
+            width: 36px;
+          }
         }
       </style>
       <header id="bar" class="ui">
         <button id="home" aria-label="Plein Air, back to the title"></button><button id="tune" aria-haspopup="dialog"><span class="it"></span></button
-        ><i class="sp"></i><button id="open" class="ib" aria-label="Open a picture or song" title="Open a picture, MIDI file or recording"></button
+        ><output id="pos" aria-hidden="true"></output><i class="sp"></i><button id="open" class="ib" aria-label="Open a picture or song" title="Open a picture, MIDI file or recording"></button
         ><button id="undo" class="ib" aria-label="Undo" title="Undo"></button
         ><button id="redo" class="ib" aria-label="Redo" title="Redo"></button
+        ><button id="studio" class="ib" aria-pressed="false" aria-label="Studio view" title="Studio view: a plain, dark piano roll"></button
         ><button id="mode" class="ib" aria-label="Switch between day and dusk" title="Day or dusk"></button
         ><button id="export" class="btn" aria-haspopup="dialog" aria-label="Export"></button>
       </header>
@@ -802,7 +809,7 @@
         <p id="say" class="glass off" role="status"></p>
         <p id="keys" class="sr">
           Arrow keys move the brush. Enter paints a note or removes it. Shift with the left and right arrows changes its length. Space plays and
-          stops.
+          stops. S selects notes, K plays them from the letter keys, L loops the bars on screen.
         </p>
       </main>
 
@@ -951,6 +958,53 @@
           align-items: center;
           gap: 2px;
         }
+        #acts,
+        #jam {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          overflow: auto hidden;
+          scrollbar-width: none;
+          flex: 0 1 auto;
+          min-height: 66px;
+        }
+        #acts {
+          width: 768px;
+        }
+        #acts .tl,
+        #jam .tl {
+          min-width: 54px;
+        }
+        #acts .tl:disabled,
+        #jam .tl:disabled {
+          opacity: 0.35;
+          cursor: default;
+          background: none;
+        }
+        #acts output,
+        #jam p {
+          flex: 1 0 auto;
+          min-width: 84px;
+          padding: 0 8px;
+          font-size: 15px;
+          line-height: 1.3;
+        }
+        #jam p {
+          color: var(--soft);
+          font-size: 14px;
+          max-width: 230px;
+          flex-shrink: 1;
+        }
+        #jam .rec svg {
+          color: #cf3a2a;
+        }
+        #jam .rec[aria-pressed='true'] {
+          background: #cf3a2a;
+          color: #fff;
+        }
+        #jam .rec[aria-pressed='true'] svg {
+          color: #fff;
+        }
         #size {
           flex: none;
           display: flex;
@@ -1005,10 +1059,18 @@
             flex: 1 0 58px;
             max-width: 84px;
           }
+          #acts {
+            width: 100%;
+            order: -1;
+          }
+          #jam {
+            flex: 1;
+            max-width: 560px;
+          }
           #tools {
             flex: 1;
             justify-content: space-between;
-            max-width: 560px;
+            max-width: 640px;
           }
         }
         @media (max-width: 759px) {
@@ -1048,6 +1110,19 @@
           }
         }
         @media (max-width: 559px), (max-width: 759px) and (max-height: 480px) {
+          #keys2 {
+            display: none;
+          }
+          #tools {
+            gap: 0;
+          }
+          #tools .tl {
+            min-width: 42px;
+            padding: 0 1px;
+          }
+          #tools #song {
+            min-width: 68px;
+          }
           #size button {
             width: 46px;
           }
@@ -1056,6 +1131,11 @@
           }
           #size button::before {
             box-shadow: 0 0 0 calc((22px - var(--d)) / 2) var(--press);
+          }
+        }
+        @media (max-width: 359px) {
+          #select {
+            display: none;
           }
         }
         @media (max-width: 379px) {
@@ -1165,9 +1245,13 @@
       <div id="dock" class="glass ui">
         <button id="play" aria-label="Play"><i class="ring"></i></button>
         <div id="palette" role="radiogroup" aria-label="Instrument"></div>
+        <div id="acts" role="toolbar" aria-label="Selected notes" hidden></div>
+        <div id="jam" role="toolbar" aria-label="Play and record" hidden></div>
         <div id="tools">
           <div id="size" role="radiogroup" aria-label="Brush size, how loud the note is"></div>
           <button id="wipe" class="tl" aria-pressed="false" title="Drag over notes to remove them"></button
+          ><button id="select" class="tl" aria-pressed="false" title="Drag a box around notes to move, copy or change them (S)"></button
+          ><button id="keys2" class="tl" aria-pressed="false" title="Play and record with your keyboard (K)"></button
           ><button id="sketch" class="tl" title="Let the brush improvise a line over your chords"></button
           ><button id="mix" class="tl" aria-haspopup="dialog" aria-expanded="false"></button
           ><button id="song" class="tl" aria-haspopup="dialog" aria-expanded="false"></button>
@@ -1374,6 +1458,9 @@
           text-align: center;
           font-weight: 600;
           font-variant-numeric: tabular-nums;
+        }
+        .fx {
+          margin: 0 0 8px 34px;
         }
         .part {
           display: grid;
@@ -1638,6 +1725,210 @@
           }
         }
       </style>
+      <style>
+        /* The studio view: the same canvas and the same tools with the paint taken off. It starts where the title ends. */
+        :root.in[data-look='studio'] {
+          --page: #1b2025;
+          --ink: #e9edf0;
+          --soft: #9ba7b0;
+          --glass: #2a3138;
+          --edge: #0000;
+          --line: #ffffff14;
+          --chip: #ffffff10;
+          --press: #ffffff22;
+          --on: #171b1f;
+          --cell: #313a42;
+          --none: #252c32;
+          --focus: #ffa646;
+          --accent: #ffa646;
+        }
+        .in[data-look='studio'] :is(#art, #mark) {
+          visibility: hidden;
+        }
+        .in[data-look='studio'] #app {
+          background: var(--page);
+        }
+        .in[data-look='studio'] .glass {
+          -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+          box-shadow: 0 0 0 1px #0006;
+        }
+        .in[data-look='studio'] #bar {
+          background: #2a3138;
+          min-height: 48px;
+          padding-top: calc(env(safe-area-inset-top, 0px) + 2px);
+          padding-bottom: 2px;
+          border-bottom: 1px solid #0007;
+        }
+        .in[data-look='studio'] #home {
+          width: auto;
+          padding: 0 6px;
+          font-size: 15px;
+          font-weight: 650;
+          border-radius: 6px;
+          white-space: nowrap;
+        }
+        .in[data-look='studio'] #home::before {
+          content: 'Plein Air';
+        }
+        .in[data-look='studio'] #tune {
+          border-radius: 6px;
+          height: 36px;
+        }
+        .in[data-look='studio'] :is(#tune span, #sheet h2 em, #sheet .it, .field input.it, .cn) {
+          font-family: inherit;
+          font-style: normal;
+          font-weight: 550;
+          letter-spacing: -0.01em;
+        }
+        .in[data-look='studio'] #tune span {
+          font-size: 15px;
+          line-height: 1.3;
+          padding-bottom: 0;
+        }
+        .in[data-look='studio'] #sheet h2 em {
+          font-size: 0.8em;
+          line-height: 1.1;
+        }
+        .in[data-look='studio'] :is(#sheet .it, .field input.it) {
+          font-size: 16px;
+          padding-bottom: 0;
+        }
+        .in[data-look='studio'] .cn {
+          font-size: 16px;
+          padding-bottom: 0;
+        }
+        .in[data-look='studio'] .cn :is(i, b) {
+          font-size: 0.75em;
+        }
+        .in[data-look='studio'] #pos {
+          display: block;
+          margin-left: 10px;
+          padding: 4px 12px;
+          min-width: 148px;
+          border-radius: 5px;
+          background: #14181c;
+          color: var(--accent);
+          font:
+            600 15px/1.4 ui-monospace,
+            SFMono-Regular,
+            Menlo,
+            Consolas,
+            monospace;
+          text-align: center;
+          white-space: pre;
+        }
+        .in[data-look='studio'] #export {
+          border-radius: 6px;
+          min-height: 34px;
+          background: var(--accent);
+          color: #1b1408;
+        }
+        .in[data-look='studio'] :is(.ib, #cset) {
+          border-radius: 6px;
+        }
+        .in[data-look='studio'] #studio {
+          color: var(--accent);
+        }
+        .in[data-look='studio'] #mode {
+          display: none;
+        }
+        .in[data-look='studio'] #rail button {
+          border-radius: 3px;
+        }
+        .in[data-look='studio'] #chords button > span {
+          border-radius: 3px;
+          box-shadow: none;
+        }
+        .in[data-look='studio'] #chords .now > span {
+          background: var(--accent);
+          color: #1b1408;
+        }
+        .in[data-look='studio'] #say {
+          border-radius: 6px;
+        }
+        .in[data-look='studio'] #dock {
+          width: auto;
+          margin: 0;
+          padding: 5px max(10px, env(safe-area-inset-right, 0px)) calc(5px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+          border-radius: 0;
+        }
+        .in[data-look='studio'] #play {
+          border-radius: 8px;
+          background: #3a444d;
+          color: var(--accent);
+          width: 52px;
+          height: 50px;
+        }
+        .in[data-look='studio'] #palette {
+          gap: 2px;
+        }
+        .in[data-look='studio'] #palette button {
+          height: 50px;
+          border-radius: 5px;
+          background: #323b43;
+          gap: 6px;
+          padding-bottom: 9px;
+        }
+        .in[data-look='studio'] #palette button[aria-checked='true'] {
+          background: #4a5660;
+          box-shadow: inset 0 0 0 1.5px var(--accent);
+        }
+        .in[data-look='studio'] #palette button[aria-checked='true'] canvas {
+          transform: none;
+        }
+        .in[data-look='studio'] #palette canvas {
+          width: 44px;
+          height: 10px;
+        }
+        .in[data-look='studio'] :is(.tl, #size button) {
+          height: 50px;
+          border-radius: 5px;
+        }
+        .in[data-look='studio'] .tl:is([aria-pressed='true'], [aria-expanded='true']):not(.rec) {
+          background: var(--accent);
+          color: #1b1408;
+        }
+        .in[data-look='studio'] :is(#acts, #jam) {
+          min-height: 50px;
+        }
+        .in[data-look='studio'] #sheet {
+          --glass: #2a3138;
+          border-radius: 10px;
+          box-shadow:
+            0 0 0 1px #0008,
+            0 14px 40px #000a;
+        }
+        .in[data-look='studio'] :is(.seg, .seg button, .chip, .pick select, .stp button, .field input, .btn, .item) {
+          border-radius: 6px;
+        }
+        .in[data-look='studio'] :is(.seg button[aria-checked='true'], .chip[aria-pressed='true']) {
+          background: var(--accent);
+          color: #1b1408;
+        }
+        .in[data-look='studio'] input[type='range'] {
+          --ink: var(--accent);
+        }
+        @media (max-width: 759px) {
+          .in[data-look='studio'] #pos {
+            display: none;
+          }
+          .in[data-look='studio'] #home {
+            font-size: 14px;
+            padding: 0 2px;
+          }
+        }
+        @media (max-width: 559px) {
+          .in[data-look='studio'] #home {
+            font-size: 0;
+            width: 34px;
+          }
+          .in[data-look='studio'] #home::before {
+            content: 'PA';
+            font-size: 14px;
+          }
+        }
+      </style>
       <section id="sheet" class="glass" role="dialog" hidden></section>
     </div>
     <script>
@@ -1674,6 +1965,14 @@
           sketch: '<path d="M3.500 17.500c2.500-1 3-9.500 5.500-9.500s1.500 8.500 4 8.500 2.500-6 4.500-6 1.300 3 3 3"/>',
           mix: '<path d="M6 4v7M6 16v4M12 4v2M12 11v9M18 4v9M18 18v2"/><circle cx="6" cy="13.500" r="2.300"/><circle cx="12" cy="8.500" r="2.300"/><circle cx="18" cy="15.500" r="2.300"/>',
           open: '<path d="M4 18V6.500A1.500 1.500 0 0 1 5.500 5H10l2 2.500h6.500A1.500 1.500 0 0 1 20 9v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18zM12 16.500v-5M9.700 13.600l2.300-2.300 2.300 2.300"/>',
+          loop: '<path d="M7 7h9.500A3.500 3.500 0 0 1 20 10.500v.500M17 17H7.500A3.500 3.500 0 0 1 4 13.500V13M9.500 4.500 7 7l2.500 2.500M14.500 14.500 17 17l-2.500 2.500"/>',
+          select: '<path d="M5 8.500V6a1 1 0 0 1 1-1h2.500M15.500 5H18a1 1 0 0 1 1 1v2.500M19 15.500V18a1 1 0 0 1-1 1h-2.500M8.500 19H6a1 1 0 0 1-1-1v-2.500"/><rect class="f" x="8.500" y="10" width="7" height="4" rx="1.500"/>',
+          keys: '<rect x="4" y="5.500" width="16" height="13" rx="2"/><path d="M9.300 12.500v6M14.700 12.500v6"/><path class="f" d="M7.800 5.500h3v7h-3zM13.200 5.500h3v7h-3z"/>',
+          rec: '<circle class="f" cx="12" cy="12" r="6"/>',
+          click: '<path d="M9 4.500h6l3 15H6zM12 15.500l5-8M7 15.500h10"/>',
+          up: '<path d="M12 19V5.500M6.500 11 12 5.500l5.500 5.500"/>',
+          down: '<path d="M12 5v13.500M6.500 13l5.500 5.500 5.500-5.500"/>',
+          grid: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9.700h16M4 14.300h16"/><path class="f" d="M6.500 6.300h5v2h-5zM12 11h5.500v2H12zM8 15.600h4v2H8z"/>',
           chev: '<path d="m7 10 5 5 5-5"/>',
           x: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>',
           on: '<path d="M4.500 9.500h3l4.500-4v13l-4.500-4h-3zM15.500 9a4.300 4.300 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
@@ -1697,7 +1996,8 @@
         };
 
         /* ---------- the music: scales, chords, the tune itself ---------- */
-        const MOST = 64, // bars in a tune
+        const MOST = 256, // bars in a tune
+          FULL = 24000, // notes, and as many drum hits
           TPB = 12; // ticks in a beat, so twos, threes and fours all fit
         const SCALES = {
           major: ['Major', [0, 2, 4, 5, 7, 9, 11], 'major'],
@@ -2059,7 +2359,9 @@
           return o;
         };
 
-        const freshMix = () => Object.fromEntries(BUSES.map(b => [b, { v: b === 'chords' ? 0.68 : 0.8, m: 0, s: 0, o: 0, e: 0 }]));
+        // where a part sits from left to right, unless it has been moved
+        const place = b => PARTS[PI[b]]?.pan ?? (b === 'chords' ? -0.06 : 0);
+        const freshMix = () => Object.fromEntries(BUSES.map(b => [b, { v: b === 'chords' ? 0.68 : 0.8, m: 0, s: 0, o: 0, e: 0, d: 0, f: 1, p: place(b) }]));
         const blank = () => ({
           title: 'Untitled',
           key: 0,
@@ -2108,15 +2410,15 @@
           const T = s.bars * s.beats * TPB;
           for (const k of BUSES) {
             const m = o.mix?.[k];
-            if (m) s.mix[k] = { v: F(m.v, 0, 1, 0.8), m: m.m ? 1 : 0, s: m.s ? 1 : 0, o: N(m.o, -1, 1, 0), e: m.e && k !== 'drums' ? 1 : 0 };
+            if (m) s.mix[k] = { v: F(m.v, 0, 1, 0.8), m: m.m ? 1 : 0, s: m.s ? 1 : 0, o: N(m.o, -1, 1, 0), e: m.e && k !== 'drums' ? 1 : 0, d: F(m.d, 0, 1, 0), f: F(m.f, 0, 1, 1), p: F(m.p, -1, 1, place(k)) };
           }
           s.notes = (Array.isArray(o.notes) ? o.notes : [])
-            .slice(0, 8000)
+            .slice(0, FULL)
             .map(n => ({ p: N(n.p, 0, PARTS.length - 1, 0), t: N(n.t, 0, T - 1, -1), l: N(n.l, 1, T, 1), s: N(n.s, 0, 24, -1), v: N(n.v, 0, 2, 1) }))
             .filter(n => n.t >= 0 && n.s >= 0);
           s.notes.forEach(n => (n.l = Math.min(n.l, T - n.t)));
           s.hits = (Array.isArray(o.hits) ? o.hits : [])
-            .slice(0, 8000)
+            .slice(0, FULL)
             .map(n => ({ d: N(n.d, 0, 3, -1), t: N(n.t, 0, T - 1, -1), v: N(n.v, 0, 2, 1) }))
             .filter(n => n.d >= 0 && n.t >= 0);
           s.ch = Array.from({ length: s.bars * 2 }, (_, i) => {
@@ -2174,41 +2476,69 @@
             title: 'Open Field',
             own: 1,
             by: 'Piano, harp and flute in D major',
-            set: { key: 2, scale: 'major', bpm: 92, bars: 8, air: 0.5, kit: 'hand', cs: { i: 'guitar', p: 'roll', x: 0 } },
+            set: { key: 2, scale: 'major', bpm: 92, bars: 24, air: 0.5, kit: 'hand', cs: { i: 'guitar', p: 'roll', x: 0 } },
             mix: { chords: { v: 0.74 }, strings: { v: 0.66 }, drums: { v: 0.7 }, piano: { v: 0.86 }, harp: { v: 0.84 }, chimes: { v: 0.92 } },
-            ch: '1 5 6 4 1 5 4/5 1',
+            ch: '1 5 6 4 1 5 4/5 1 6 3 4 1 2 5 4 5 1 5 6 4 1 5 4/5 1',
             n: {
-              piano: 'F#5:3 E5 D5:2 A4:2 | C#5:2 E5:2 A4:4 | D5:3 C#5 B4:2 F#5:2! | G5:2 F#5 E5 D5:4',
-              harp: '-:32 A4 D5 F#5 D5 A4 D5 F#5 D5 | A4 C#5 E5 C#5 A4 C#5 E5 C#5 | G4 B4 D5 B4 A4 C#5 E5 C#5 | F#4 A4 D5 F#5 A5:4',
-              flute: '-:28 A5:2, B5:2 | A5:3 B5 A5:2 F#5:2 | E5:2 A5:2 C#6:3! B5 | B5:2 D6:2! C#6:3 A5 | D6:6 -:2',
-              strings: 'F#4:8, E4:8, D4:4, F#4:4, G4:8, F#4:8 E4:8 D4:4 E4:4 D4:8',
-              chimes: '-:13 E5, A5, C#6, -:14 B5, D6, -:26 A5:2, F#5:2,',
-              bass: 'D2:3 D2, A2:4 | A2:4 E2:4 | B2:4 F#2:4 | G2:4 D2:2 G2:2 | D2:3! D2, A2:4 | A2:3 A2, E2:4 | G2:4 A2:4 | D2:8'
+              piano:
+                'F#5:3 E5 D5:2 A4:2 | C#5:2 E5:2 A4:4 | D5:3 C#5 B4:2 F#5:2! | G5:2 F#5 E5 D5:4 | -:32 | B4:2, F#4:2, D5:2, F#4:2, | A4:2, F#4:2, ' +
+                'C#5:2, F#4:2, | B4:2, G4:2, D5:2, G4:2, | A4:2, F#4:2, D5:2, F#4:2, | -:32 | F#5:3! E5 D5:2 A4:2 | C#5:2 E5:2 A4:3 C#5 | D5:3 C#5 ' +
+                'B4:2 F#5:2! | G5:2 F#5 E5 D5:4 | -:32',
+              harp:
+                '-:32 A4 D5 F#5 D5 A4 D5 F#5 D5 | A4 C#5 E5 C#5 A4 C#5 E5 C#5 | G4 B4 D5 B4 A4 C#5 E5 C#5 | F#4 A4 D5 F#5 A5:4 | -:32 | G4, B4, ' +
+                'E5, B4, G4, B4, E5, G5, | A4, C#5, E5, C#5, A4, C#5, E5, A5, | G4, B4, D5, B4, G4, B4, D5, G5, | A4 C#5 E5 A5 C#6 A5 E5 C#5 | ' +
+                '-:32 | A4 D5 F#5 D5 A4 D5 F#5 D5 | A4 C#5 E5 C#5 A4 C#5 E5 C#5 | G4 B4 D5 B4 A4 C#5 E5 C#5 | F#4 A4 D5 F#5 A5:4',
+              flute:
+                '-:28 A5:2, B5:2 | A5:3 B5 A5:2 F#5:2 | E5:2 A5:2 C#6:3! B5 | B5:2 D6:2! C#6:3 A5 | D6:6 -:2 | B5:3! A5 F#5:4 | A5:2 F#5:2 C#5:4 | ' +
+                'D5:2 G5:2 B5:3! A5 | F#5:6 -:2 | G5:2 B5:2 E5:4 | E5:2 A5:2 C#6:4! | B5:3 A5 G5:2 D5:2 | E5:6 -:2 | -:4 D6:4, | C#6:6, -:2 | ' +
+                'B5:6, -:2 | B5:4, A5:2, B5:2 | A5:3! B5 A5:2 F#5:2 | E5:2 A5:2 C#6:3! B5 | B5:2 D6:2! C#6:3 A5 | D6:6 -:2',
+              strings:
+                'F#4:8, E4:8, D4:4, F#4:4, G4:8, F#4:8 E4:8 D4:4 E4:4 D4:8 | F#4:8, C#5:8, D4:8, F#4:8, E4:8, E4:8, D4:8, E4:4, G4:4 | F#4:8 E4:8 ' +
+                'D4:4 F#4:4 G4:8 | F#4:8 E4:8 D4:4 E4:4 D4:8',
+              chimes:
+                '-:13 E5, A5, C#6, -:14 B5, D6, -:26 A5:2, F#5:2, | -:28 A5:2, D6:2, | -:28 A5:2, C#6:2, | -:13 E5, A5, C#6, -:14 B5, D6, | -:26 ' +
+                'A5:2, F#5:2, -:4',
+              bass:
+                'D2:3 D2, A2:4 | A2:4 E2:4 | B2:4 F#2:4 | G2:4 D2:2 G2:2 | D2:3! D2, A2:4 | A2:3 A2, E2:4 | G2:4 A2:4 | D2:8 | B2:4! F#2:4 | F#2:4 ' +
+                'C#3:4 | G2:4 D2:4 | D2:4 A2:4 | E2:4! B2:4 | A2:4 E2:4 | G2:4 B2:4 | A2:4 A2:2 C#3:2 | D2:3! D2, A2:4 | A2:4 E2:4 | B2:4 F#2:4 | ' +
+                'G2:4 D2:2 G2:2 | D2:3! D2, A2:4 | A2:3 A2, E2:4 | G2:4 A2:4 | D2:8'
             },
             d: [
-              'x..x..x.x..x..x.x..x..x.x..x..x.X..x..x.X..x..x.X..x..x.X.......',
-              '..................................x...x...x...x...x...x...x...x.',
-              'o.oxo.oxo.oxo.oxo.oxo.oxo.oxoooxoxoxoxoxoxoxoxoxoxoxoxoxo.o.o...',
-              'o...............o...............x...............o.......x.......'
+              'x..x..x.x..x..x.x..x..x.x..x..x.X..x..x.X..x..x.X..x..x.X.......' + rep('x.....x.', 7) + 'x..x..x.' + rep('X..x..x.', 7) + 'X.......',
+              '.'.repeat(34) + rep('x...', 7) + 'x.' + '.'.repeat(60) + 'x.xx' + rep('..x...x.', 8),
+              'o.oxo.oxo.oxo.oxo.oxo.oxo.oxoooxoxoxoxoxoxoxoxoxoxoxoxoxo.o.o...' + rep('o.o.o.o.', 7) + 'o.oxooox' + rep('oxoxoxox', 7) + 'o.o.o...',
+              'o...............o...............x...............o.......x.......' + rep('o' + '.'.repeat(31), 2) + 'x...............o...............x...............o.......x.......'
             ]
           },
           {
             title: 'Street Lamps',
             own: 1,
             by: 'Vibes, guitar and organ in A minor, best at dusk',
-            set: { key: 9, scale: 'mpenta', bpm: 82, bars: 4, div: 4, swing: 0.45, air: 0.55, kit: 'volt', cs: { i: 'organ', p: 'held', x: 1 } },
-            mix: { chords: { v: 0.46 }, vibes: { v: 0.9 }, guitar: { v: 0.86 }, drums: { v: 0.62 }, bass: { v: 0.76 } },
-            ch: '1 4 7 3',
+            set: { key: 9, scale: 'mpenta', bpm: 82, bars: 16, div: 4, swing: 0.45, air: 0.55, kit: 'volt', cs: { i: 'organ', p: 'held', x: 1 } },
+            mix: { chords: { v: 0.46 }, vibes: { v: 0.9, d: 0.25 }, guitar: { v: 0.86, d: 0.3 }, drums: { v: 0.62 }, bass: { v: 0.76 } },
+            ch: '1 4 7 3 1 4 7 3 6 7 3 1 1 4 7 3',
             n: {
-              vibes: '-:4 C5:2 E5:4 -:2 A5:2! G5:2 | A5:3 G5 E5:4 -:2 D5:2, C5:4 | D5:6! -:4 G5:2, E5:2, D5:2, | E5:8 -:2 G4:2, A4:4,',
-              guitar: '-:6 C4:2, E4:2, -:6 | -:6 D4:2, A4:2, -:6 | -:6 D4:2, G4:2, -:6 | -:6 E4:2, G4:2, -:6',
-              bass: 'A2:3! -:3 A2:2, C3:2 -:4 A2:2 | D3:3! -:3 D3:2, A2:2 -:4 D3:2 | G2:3! -:3 G2:2, D3:2 -:2 G2:2 A2:2 | C3:3! -:3 G2:2, C3:4 -:2 G2:2'
+              vibes:
+                '-:4 C5:2 E5:4 -:2 A5:2! G5:2 | A5:3 G5 E5:4 -:2 D5:2, C5:4 | D5:6! -:4 G5:2, E5:2, D5:2, | E5:8 -:2 G4:2, A4:4, | A5:2! G5:2 E5:4 ' +
+                '-:2 C5:2 D5:4 | A5:3! G5 D5:4 -:2 C5:2, D5:4 | G5:6! -:2 D5:2 E5:2, G5:4 | E5:4 D5:2 C5:2 G4:8, | -:4 A4:2, C5:2, -:8 | -:4 D5:2, ' +
+                'G5:2, -:8 | -:4 E5:2, G5:2, -:8 | -:4 C5:2, E5:2, -:8 | -:4 C5:2 E5:4 -:2 A5:2! G5:2 | A5:3 G5 E5:4 -:2 D5:2, C5:4 | D5:6! -:4 ' +
+                'G5:2, E5:2, D5:2, | E5:8 -:2 G4:2, A4:4,',
+              guitar:
+                '-:6 C4:2, E4:2, -:6 | -:6 D4:2, A4:2, -:6 | -:6 D4:2, G4:2, -:6 | -:6 E4:2, G4:2, -:6 | -:6 C4:2, E4:2, -:6 | -:6 D4:2, A4:2, -:6 ' +
+                '| -:6 D4:2, G4:2, -:6 | -:6 E4:2, G4:2, -:6 | A4:3! C5 A4:2 G4:2 -:2 C5:2 D5:4 | D5:6! C5:2 D5:2 E5:2 G5:4 | E5:4! G5:2 E5:2 D5:2 ' +
+                'C5:2 G4:4 | A4:10 -:2 C5:2, D5:2, | -:6 C4:2, E4:2, -:6 | -:6 D4:2, A4:2, -:6 | -:6 D4:2, G4:2, -:6 | -:6 E4:2, G4:2, -:6',
+              bass:
+                'A2:3! -:3 A2:2, C3:2 -:4 A2:2 | D3:3! -:3 D3:2, A2:2 -:4 D3:2 | G2:3! -:3 G2:2, D3:2 -:2 G2:2 A2:2 | C3:3! -:3 G2:2, C3:4 -:2 ' +
+                'G2:2 | A2:3! -:3 A2:2, C3:2 -:4 A2:2 | D3:3! -:3 D3:2, A2:2 -:4 D3:2 | G2:3! -:3 G2:2, D3:2 -:2 G2:2 A2:2 | C3:3! -:3 G2:2, C3:4 ' +
+                '-:2 G2:2 | F2:3! -:3 F2:2, C3:2 -:4 F2:2 | G2:3! -:3 G2:2, D3:2 -:4 G2:2 | C3:3! -:3 C3:2, G2:2 -:4 C3:2 | A2:3! -:3 A2:2, E3:2 ' +
+                '-:2 G2:2 A2:2 | A2:3! -:3 A2:2, C3:2 -:4 A2:2 | D3:3! -:3 D3:2, A2:2 -:4 D3:2 | G2:3! -:3 G2:2, D3:2 -:2 G2:2 A2:2 | C3:3! -:3 ' +
+                'G2:2, C3:4 -:2 G2:2'
             },
             d: [
-              'X.....x...x.....X.....x...x....oX.....x...x.....X..x..x...x.....',
-              '....x.......x.......x.......x..o....x.......x.......x.......x.o.',
-              'x.o.x.o.x.o.x.oox.o.x.o.x.oox.o.x.o.x.o.x.o.x.oox.o.x.oox.o.x...',
-              '......................o.......................................o.'
+              rep('X.....x...x.....X.....x...x....oX.....x...x.....X..x..x...x.....', 2) + rep('X.........x.....', 3) + 'X.....x...x..x.x' + 'X.....x...x.....X.....x...x....oX.....x...x.....X..x..x...x.....',
+              rep('....x.......x.......x.......x..o....x.......x.......x.......x.o.', 2) + rep('....x.......x...', 3) + '....x.......x.oo' + '....x.......x.......x.......x..o....x.......x.......x.......x.o.',
+              rep('x.o.x.o.x.o.x.oox.o.x.o.x.oox.o.x.o.x.o.x.o.x.oox.o.x.oox.o.x...', 2) + rep('o.o.o.o.o.o.o.o.', 4) + 'x.o.x.o.x.o.x.oox.o.x.o.x.oox.o.x.o.x.o.x.o.x.oox.o.x.oox.o.x...',
+              rep('......................o.......................................o.', 2) + '.'.repeat(62) + 'o.' + '......................o.......................................o.'
             ]
           },
           {
@@ -2292,46 +2622,129 @@
           },
           {
             title: 'Canon in D',
-            by: 'Johann Pachelbel, about 1690. Strings, flute and harp in D major',
-            set: { key: 2, scale: 'major', bpm: 78, bars: 8, air: 0.5, kit: 'hand', cs: { i: 'harp', p: 'roll', x: 0 } },
-            mix: { chords: { v: 0.8 }, strings: { v: 0.82 }, flute: { v: 0.86 } },
-            ch: '1/5 6/3 4/1 4/5 1/5 6/3 4/1 4/5',
+            by: 'Johann Pachelbel, about 1690. Strings, flute and clarinet in D major, each four bars behind the last',
+            set: { key: 2, scale: 'major', bpm: 78, bars: 36, div: 4, air: 0.5, kit: 'hand', cs: { i: 'harp', p: 'roll', x: 0 } },
+            mix: { chords: { v: 0.72 }, strings: { v: 0.8 }, flute: { v: 0.8 }, clarinet: { v: 0.66 } },
+            ch: '1/5 6/3 4/1 4/5 1/5 6/3 4/1 4/5 1/5 6/3 4/1 4/5 1/5 6/3 4/1 4/5 1/5 6/3 4/1 4/5 1/5 6/3 4/1 4/5 1/5 6/3 4/1 4/5 1/5 6/3 4/1 4/5 ' +
+              '1/5 6/3 4/1 4/5',
             n: {
-              strings: [
-                'F#5:4 E5:4 | D5:4 C#5:4 | B4:4 A4:4 | B4:4 C#5:4 | D5:2 F#5:2 A5:2 G5:2 | F#5:2 D5:2 F#5:2 E5:2 | D5:2 B4:2 D5:2 A5:2 | G5:2 B5:2 A5:2 G5:2'
-              ],
-              flute: '-:32 F#5:4 E5:4 | D5:4 C#5:4 | B4:4 A4:4 | B4:4 C#5:4',
-              bass: rep('D3:4 A2:4 B2:4 F#2:4 G2:4 D2:4 G2:4 A2:4 ', 2)
+              strings:
+                'F#5:8 E5:8 D5:8 C#5:8 B4:8 A4:8 B4:8 C#5:8 D5:4 F#5:4 A5:4 G5:4 F#5:4 D5:4 F#5:6 E5:2 D5:4 B4:4 D5:4 F#5:4 G5:4 B5:4 A5:6 G5:2 ' +
+                'D5:2 C#5:2 D5:2 A4:2 A4:4 C#5:4 D5:4 F#5:4 A5:6 B5:2 G5:2 F#5:2 E5:2 G5:2 F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 D5:4 D5:6 C#5:2 D5:2 ' +
+                'C#5:2 D5:2 A4:2 C#5:2 A4:2 E5:2 F#5:2 D5:2 D5:2 C#5:2 B4:2 C#5:2 F#5:2 A5:2 B5:2 G5:2 F#5:2 E5:2 G5:2 F#5:2 E5:2 D5:2 C#5:2 B4:2 ' +
+                'A4:2 G4:2 F#4:2 E4:2 G4:2 F#4:2 E4:2 D5:2 E5:2 F#5:2 G5:2 A5:2 E5:2 A5:2 G5:2 F#5:2 B5:2 A5:2 G5:2 A5:2 G5:2 F#5:2 E5:2 D5:2 B4:2 ' +
+                'B4:2 C#5:2 D5:2 F#5 E5 D5:2 F#5:2 G5:2 D5 C#5 B4:2 C#5:2 D5:6 C#5:2 A5:2 F#5 G5 A5:2 F#5 G5 A5 A4 B4 C#5 D5 E5 F#5 G5 F#5:2 D5 E5 ' +
+                'F#5:2 F#4 G4 A4 B4 A4 G4 A4 F#4 G4 A4 G4:2 B4 A4 G4:2 F#4 E4 F#4 E4 D4 E4 F#4 G4 A4 B4 G4:2 B4 A4 B4:2 C#5 D5 A4 B4 C#5 D5 E5 F#5 ' +
+                'G5 A5 F#5:2 D5 E5 F#5:2 E5 D5 E5 C#5 D5 E5 F#5 E5 D5 C#5 D5:2 B4 C#5 D5:2 D5 E5 F#5 G5 F#5 E5 F#5 D5 C#5 D5 B4:2 D5 C#5 B4:2 A4 ' +
+                'G4 A4 G4 F#4 G4 A4 B4 C#5 D5 B4:2 D5 C#5 D5:2 C#5 B4 C#5 A4 B4 C#5 D5 E5 F#5 G5 A5:2 D5:2 F#5:2 A5:2 A5:2 B5:2 A5:2 G5:2 F#5:6 ' +
+                'F#5:2 F#5:2 G5:2 F#5:2 E5:2 D5:2 C5:2 B4:2 C5:2 D5:4 A4:3 A4 D5:2 C5:2 B4:2 C5:2 D5:4 C#5:4 F#5:8 E5:8 D5:8 C#5:8 B4:8 A4:8 B4:8 ' +
+                'C#5:8',
+              flute:
+                '-:64 F#5:8 E5:8 D5:8 C#5:8 B4:8 A4:8 B4:8 C#5:8 D5:4 F#5:4 A5:4 G5:4 F#5:4 D5:4 F#5:6 E5:2 D5:4 B4:4 D5:4 F#5:4 G5:4 B5:4 A5:6 ' +
+                'G5:2 D5:2 C#5:2 D5:2 A4:2 A4:4 C#5:4 D5:4 F#5:4 A5:6 B5:2 G5:2 F#5:2 E5:2 G5:2 F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 D5:4 D5:6 C#5:2 ' +
+                'D5:2 C#5:2 D5:2 A4:2 C#5:2 A4:2 E5:2 F#5:2 D5:2 D5:2 C#5:2 B4:2 C#5:2 F#5:2 A5:2 B5:2 G5:2 F#5:2 E5:2 G5:2 F#5:2 E5:2 D5:2 C#5:2 ' +
+                'B4:2 A4:2 G4:2 F#4:2 E4:2 G4:2 F#4:2 E4:2 D5:2 E5:2 F#5:2 G5:2 A5:2 E5:2 A5:2 G5:2 F#5:2 B5:2 A5:2 G5:2 A5:2 G5:2 F#5:2 E5:2 D5:2 ' +
+                'B4:2 B4:2 C#5:2 D5:2 F#5 E5 D5:2 F#5:2 G5:2 D5 C#5 B4:2 C#5:2 D5:6 C#5:2 A5:2 F#5 G5 A5:2 F#5 G5 A5 A4 B4 C#5 D5 E5 F#5 G5 F#5:2 ' +
+                'D5 E5 F#5:2 F#4 G4 A4 B4 A4 G4 A4 F#4 G4 A4 G4:2 B4 A4 G4:2 F#4 E4 F#4 E4 D4 E4 F#4 G4 A4 B4 G4:2 B4 A4 B4:2 C#5 D5 A4 B4 C#5 D5 ' +
+                'E5 F#5 G5 A5 F#5:2 D5 E5 F#5:2 E5 D5 E5 C#5 D5 E5 F#5 E5 D5 C#5 D5:2 B4 C#5 D5:2 D5 E5 F#5 G5 F#5 E5 F#5 D5 C#5 D5 B4:2 D5 C#5 ' +
+                'B4:2 A4 G4 A4 G4 F#4 G4 A4 B4 C#5 D5 B4:2 D5 C#5 D5:2 C#5 B4 C#5 A4 B4 C#5 D5 E5 F#5 G5 A5:2 D5:2 F#5:2 A5:2 A5:2 B5:2 A5:2 G5:2 ' +
+                'F#5:6 F#5:2 F#5:2 G5:2 F#5:2 E5:2 D5:2 C5:2 B4:2 C5:2 D5:4 A4:3 A4 D5:2 C5:2 B4:2 C5:2 D5:4 C#5:4',
+              clarinet:
+                '-:128 F#5:8, E5:8, D5:8, C#5:8, B4:8, A4:8, B4:8, C#5:8, D5:4, F#5:4, A5:4, G5:4, F#5:4, D5:4, F#5:6, E5:2, D5:4, B4:4, D5:4, ' +
+                'F#5:4, G5:4, B5:4, A5:6, G5:2, D5:2, C#5:2, D5:2, A4:2, A4:4, C#5:4, D5:4, F#5:4, A5:6, B5:2, G5:2, F#5:2, E5:2, G5:2, F#5:2, ' +
+                'E5:2, D5:2, C#5:2, B4:2, A4:2, D5:4, D5:6, C#5:2, D5:2, C#5:2, D5:2, A4:2, C#5:2, A4:2, E5:2, F#5:2, D5:2, D5:2, C#5:2, B4:2, ' +
+                'C#5:2, F#5:2, A5:2, B5:2, G5:2, F#5:2, E5:2, G5:2, F#5:2, E5:2, D5:2, C#5:2, B4:2, A4:2, G4:2, F#4:2, E4:2, G4:2, F#4:2, E4:2, ' +
+                'D5:2, E5:2, F#5:2, G5:2, A5:2, E5:2, A5:2, G5:2, F#5:2, B5:2, A5:2, G5:2, A5:2, G5:2, F#5:2, E5:2, D5:2, B4:2, B4:2, C#5:2, D5:2, ' +
+                'F#5, E5, D5:2, F#5:2, G5:2, D5, C#5, B4:2, C#5:2, D5:6, C#5:2, A5:2, F#5, G5, A5:2, F#5, G5, A5, A4, B4, C#5, D5, E5, F#5, G5, ' +
+                'F#5:2, D5, E5, F#5:2, F#4, G4, A4, B4, A4, G4, A4, F#4, G4, A4, G4:2, B4, A4, G4:2, F#4, E4, F#4, E4, D4, E4, F#4, G4, A4, B4, ' +
+                'G4:2, B4, A4, B4:2, C#5, D5, A4, B4, C#5, D5, E5, F#5, G5, A5, F#5:2, D5, E5, F#5:2, E5, D5, E5, C#5, D5, E5, F#5, E5, D5, C#5, ' +
+                'D5:2, B4, C#5, D5:2, D5, E5, F#5, G5, F#5, E5, F#5, D5, C#5, D5, B4:2, D5, C#5, B4:2, A4, G4, A4, G4, F#4, G4, A4, B4, C#5, D5, ' +
+                'B4:2, D5, C#5, D5:2, C#5, B4, C#5, A4, B4, C#5, D5, E5, F#5, G5,',
+              bass:
+                'D3:8 A2:8 B2:8 F#2:8 G2:8 D2:8 G2:8 A2:8 D3:8 A2:8 B2:8 F#2:8 G2:8 D2:8 G2:8 A2:8 D3:8 A2:8 B2:8 F#2:8 G2:8 D2:8 G2:8 A2:8 D3:8 ' +
+                'A2:8 B2:8 F#2:8 G2:8 D2:8 G2:8 A2:8 D3:8 A2:8 B2:8 F#2:8 G2:8 D2:8 G2:8 A2:8 D3:8 A2:8 B2:8 F#2:8 G2:8 D2:8 G2:8 A2:8 D3:8 A2:8 ' +
+                'B2:8 F#2:8 G2:8 D2:8 G2:8 A2:8 D3:8 A2:8 B2:8 F#2:8 G2:8 D2:8 G2:8 A2:8 D3:8 A2:8 B2:8 F#2:8 G2:8 D2:8 G2:8 A2:8'
             },
-            d: ['', '', '', '']
+            d: [
+              '',
+              '',
+              '',
+              ''
+            ]
           },
           {
             title: 'Gymnopédie No. 1',
             by: 'Erik Satie, 1888. Clarinet and piano in D major',
-            set: { key: 2, scale: 'major', bpm: 76, beats: 3, bars: 8, air: 0.7, kit: 'hand', cs: { i: 'piano', p: 'stride', x: 1 } },
+            set: { key: 2, scale: 'major', bpm: 76, beats: 3, bars: 39, air: 0.7, kit: 'hand', cs: { i: 'piano', p: 'stride', x: 1 } },
             mix: { piano: { v: 0.72, o: -1 }, chords: { m: 1 }, clarinet: { v: 0.8 } },
-            ch: '4 1 4 1 4 1 4 1',
+            ch: '4 1 4 1 4 1 4 1 6 1 6 1 4 1 4 1 3 6 2 2 1 5 4 4 1 1 - 1 4 1 1 2 3 6 5 5 - b7 1',
             n: {
-              clarinet: '-:2 F#5:2 A5:2 | G5:2 F#5:2 C#5:2 | B4:2 C#5:2 D5:2 | A4:6 | F#4:24,',
-              piano: [rep('-:2 B3:4, | -:2 A3:4, | ', 4), rep('-:2 D4:4, | -:2 C#4:4, | ', 4), rep('-:2 F#4:4, | -:2 F#4:4, | ', 4)],
-              bass: rep('G2:6 | D2:6 | ', 4)
+              clarinet:
+                '-:26 F#5:2 A5:2 G5:2 F#5:2 C#5:2 B4:2 C#5:2 D5:2 A4:6 F#4:24 -:2 F#5:2 A5:2 G5:2 F#5:2 C#5:2 B4:2 C#5:2 D5:2 A4:6 C#5:6 F#5:6 ' +
+                'E4:18 A4:2 B4:2 C5:2 E5:2 D5:2 B4:2 D5:2 C5:2 B4:2 D5:10 D5:2 E5:2 F5:2 G5:2 A5:2 C5:2 D5:2 E5:2 D5:2 B4:2 D5:10 D5:2 G5:6 F#5:6 ' +
+                'B4:2 A4:2 B4:2 C#5:2 D5:2 E5:2 C#5:2 D5:2 E5:2 F#4:4 G4:2 C5:6 D5:6',
+              piano: [
+                '-:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 ' +
+                  'F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 F#4:4, -:2 B3:4, -:2 G4:4, -:2 D4:4, -:2 E4:4, -:2 E4:4, -:2 ' +
+                  'E4:4, -:2 D4:4, -:2 D4:4, -:2 F4:4, -:2 E4:4, -:2 E4:4, -:2 D4:4, -:2 D4:4, -:2 G4:4, -:2 F#4:4, -:2 F#4:4, -:2 A4:4, -:2 A4:4, ' +
+                  '-:2 D4:2, D4:2, A4:6, A4:6,',
+                '-:2 D4:4, -:2 C#4:4, -:2 D4:4, -:2 C#4:4, -:2 D4:4, -:2 C#4:4, -:2 D4:4, -:2 C#4:4, -:2 D4:4, -:2 C#4:4, -:2 D4:4, -:2 C#4:4, -:2 ' +
+                  'D4:4, -:2 C#4:4, -:2 D4:4, -:2 C#4:4, -:2 C#4:4, -:2 D4:4, -:2 G3:4, -:2 D4:4, -:2 A3:4, -:2 C4:4, -:2 B3:4, -:2 B3:4, -:2 C4:4, ' +
+                  '-:2 C4:4, -:2 C4:4, -:2 C4:4, -:2 B3:4, -:2 C4:4, -:2 C4:4, -:2 E4:4, -:2 C#4:4, -:2 D4:4, -:2 E4:4, -:2 F#4:4, -:2 B3:2, B3:2, ' +
+                  'E4:6, F#4:6,',
+                '-:2 B3:4, -:2 A3:4, -:2 B3:4, -:2 A3:4, -:2 B3:4, -:2 A3:4, -:2 B3:4, -:2 A3:4, -:2 B3:4, -:2 A3:4, -:2 B3:4, -:2 A3:4, -:2 B3:4, ' +
+                  '-:2 A3:4, -:2 B3:4, -:2 A3:4, -:2 A3:4, -:2 B3:4, -:8 B3:4, -:2 F3:4, -:2 A3:4, -:2 G3:4, -:2 G3:4, -:2 A3:4, -:2 A3:4, -:2 A3:4, ' +
+                  '-:2 A3:4, -:2 G3:4, -:2 A3:4, -:2 A3:4, -:2 B3:4, -:2 A3:4, -:2 B3:4, -:2 C#4:4, -:2 C#4:4, -:2 A3:2, E3:2, C4:6, D4:6,',
+                '-:140 D3:4, -:2 E3:4, -:2 F#3:4, -:14 D3:4, -:2 E3:4, -:2 F#3:4, -:26 A3:4, -:6 G3:6, A3:6,',
+                '-:228 D3:6,'
+              ],
+              bass:
+                'G2:6 D2:6 G2:6 D2:6 G2:6 D2:6 G2:6 D2:6 G2:6 D2:6 G2:6 D2:6 G2:6 D2:6 G2:6 D2:6 F#2:6 B2:6 E2:6 E2:6 D2:6 A2:6 D2:6 D2:6 D2:6 ' +
+                'D2:6 D2:6 D2:6 D2:6 D2:6 D2:6 E2:6 F#2:6 B2:6 E2:6 E2:6 E2:6 A2:6 D2:6'
             },
-            d: ['', '', '', '']
+            d: [
+              '',
+              '',
+              '',
+              ''
+            ]
           },
           {
             title: 'Ode to Joy',
             by: 'Ludwig van Beethoven, 1824. Strings, trumpet and organ in D major',
-            set: { key: 2, scale: 'major', bpm: 112, bars: 8, air: 0.45, kit: 'march', cs: { i: 'organ', p: 'held', x: 0 } },
-            mix: { chords: { v: 0.5 }, trumpet: { v: 0.86 }, drums: { v: 0.6 } },
-            ch: '1 5 1 5 1 5 1 5/1',
+            set: { key: 2, scale: 'major', bpm: 116, bars: 24, air: 0.45, kit: 'march', cs: { i: 'organ', p: 'held', x: 0 } },
+            mix: { chords: { v: 0.5 }, strings: { v: 0.84 }, trumpet: { v: 0.86 }, flute: { v: 0.6 }, clarinet: { v: 0.6 }, drums: { v: 0.6 } },
+            ch: '1 5 1 5 1 5 1 5/1 5/1 5/1 5/1 2M/5 1 5 1 5/1 5/1 5/1 5/1 2M/5 1 5 1 5/1',
             n: {
               strings: [
-                'F#5:2 F#5:2 G5:2 A5:2 | A5:2 G5:2 F#5:2 E5:2 | D5:2 D5:2 E5:2 F#5:2 | F#5:3! E5 E5:4 | D5:2, D5:2, E5:2, F#5:2, | F#5:2, E5:2, D5:2, C#5:2, | A4:2, A4:2, C#5:2, D5:2, | C#5:3, A4, F#4:4,'
+                'F#5:2 F#5:2 G5:2 A5:2 | A5:2 G5:2 F#5:2 E5:2 | D5:2 D5:2 E5:2 F#5:2 | F#5:3 E5 E5:4 F#5:2 F#5:2 G5:2 A5:2 | A5:2 G5:2 F#5:2 E5:2 ' +
+                  '| D5:2 D5:2 E5:2 F#5:2 | E5:3 D5 D5:4 C#5:2, C#5:2, D5:2, A4:2, | C#5:2, D5, E5, D5:2, A4:2, | C#5:2, D5, E5, D5:2, C#5:2, | ' +
+                  'B4:2, G#4:2, A4:2, A4:2, D5:2, D5:2, E5:2, F#5:2, | F#5:2, E5:2, D5:2, C#5:2, | A4:2, A4:2, C#5:2, D5:2, | C#5:3, A4, F#4:4, E5:2 ' +
+                  'E5:2 F#5:2 D5:2 | E5:2 F#5 G5 F#5:2 D5:2 | E5:2 F#5 G5 F#5:2 E5:2 | D5:2 E5:2 A4:2 F#5:2 F#5:2 F#5:2 G5:2 A5:2 | A5:2 G5:2 F#5:2 ' +
+                  'E5:2 | D5:2 D5:2 E5:2 F#5:2 | E5:3 D5 D5:4',
+                '-:128 C#5:2, C#5:2, D5:2, A4:2, | C#5:2, D5, E5, D5:2, A4:2, | C#5:2, D5, E5, D5:2, C#5:2, | B4:2, G#4:2, A4:2, A4:2, D5:2, D5:2, ' +
+                  'E5:2, F#5:2, | F#5:2, E5:2, D5:2, C#5:2, | A4:2, A4:2, C#5:2, D5:2, | C#5:3, A4, F#4:4,'
               ],
-              trumpet: '-:32 F#5:2 F#5:2 G5:2 A5:2! | A5:2 G5:2 F#5:2 E5:2 | D5:2 D5:2 E5:2 F#5:2 | E5:3! D5 D5:4',
-              bass: 'D3:4 A2:4 | A2:4 E2:4 | D3:4 A2:4 | A2:4 A2:2 A2:2 | D3:4 A2:4 | A2:4 E2:4 | D3:4 A2:4 | A2:4 D2:4'
+              trumpet:
+                '-:64 E5:2 E5:2 F#5:2 D5:2 | E5:2 F#5 G5 F#5:2 D5:2 | E5:2 F#5 G5 F#5:2 E5:2 | D5:2 E5:2 A4:2 F#5:2 F#5:2 F#5:2 G5:2 A5:2 | A5:2 ' +
+                'G5:2 F#5:2 E5:2 | D5:2 D5:2 E5:2 F#5:2 | E5:3 D5 D5:4 E5:2! E5:2! F#5:2! D5:2! | E5:2! F#5! G5! F#5:2! D5:2! | E5:2! F#5! G5! ' +
+                'F#5:2! E5:2! | D5:2! E5:2! A4:2! F#5:2! F#5:2! F#5:2! G5:2! A5:2! | A5:2! G5:2! F#5:2! E5:2! | D5:2! D5:2! E5:2! F#5:2! | E5:3! ' +
+                'D5! D5:4!',
+              clarinet: '-:32 D5:2, D5:2, E5:2, F#5:2, | F#5:2, E5:2, D5:2, C#5:2, | A4:2, A4:2, C#5:2, D5:2, | C#5:3, A4, F#4:4, -:128',
+              flute:
+                '-:128 A5:4, D6:4, | A5:4, D6:4, | A5:4, A5:4, | B5:2, B5:2, A5:4, | A5:4, D6:2, D6:2, | C#6:4, A5:4, | A5:4, A5:2, D6:2, | C#6:4, ' +
+                'D6:4,',
+              bass:
+                'D3:4 A2:4 | A2:4 E2:4 | D3:4 A2:4 | A2:4 A2:2 A2:2 D3:4 A2:4 | A2:4 E2:4 | D3:4 A2:4 | A2:4 D2:4 A2:4 D3:4 | A2:4 D3:4 | A2:4 ' +
+                'D3:2 F#2:2 | G2:2 E2:2 A2:4 D3:4 A2:4 | A2:4 E2:4 | D3:4 A2:4 | A2:4 D2:4 A2:4 D3:4 | A2:4 D3:4 | A2:4 D3:2 F#2:2 | G2:2 E2:2 ' +
+                'A2:4 D3:4 A2:4 | A2:4 E2:4 | D3:4 A2:4 | A2:4 D2:4'
             },
-            d: [rep('x...x...', 8), '............................x.xx' + rep('o.xoo.xo', 3) + 'o.xoX...', '', '................................X.......................X.......']
+            d: [
+              '.'.repeat(64) + rep('o...o...', 8) + rep('x...x...', 7) + 'x...X...',
+              '.'.repeat(124) + 'x.xx' + rep('o.xoo.xo', 7) + 'o.xoX...',
+              '.'.repeat(128) + rep('..o...o.', 7) + '........',
+              '.'.repeat(128) + 'X' + '.'.repeat(31) + 'x' + '.'.repeat(27) + 'X...'
+            ]
           },
           {
             title: 'Jesu, Joy of Man’s Desiring',
@@ -2393,61 +2806,135 @@
           {
             title: 'Waltz of the Flowers',
             by: 'Pyotr Ilyich Tchaikovsky, 1892. Trumpet, clarinet, strings and harp in D major',
-            set: { key: 2, scale: 'major', bpm: 172, beats: 3, bars: 32, div: 4, air: 0.55, kit: 'march', cs: { i: 'strings', p: 'held', x: 0 } },
-            mix: {
-              chords: { m: 1 },
-              trumpet: { v: 0.82 },
-              clarinet: { v: 0.76 },
-              flute: { v: 0.72, o: 1 },
-              strings: { v: 0.9 },
-              harp: { v: 0.66, o: -1 },
-              bass: { v: 0.8 },
-              drums: { v: 0.46 }
-            },
-            ch: '1 4m 1 1 1 4 1 1 5 b7 2 2 2 2 5 1 1 5 2 5 4 5 1 1 1 5 2 5 4 6 b7 5',
+            set: { key: 2, scale: 'major', bpm: 172, beats: 3, bars: 96, div: 4, air: 0.55, kit: 'march', cs: { i: 'strings', p: 'held', x: 0 } },
+            mix: { chords: { m: 1 }, trumpet: { v: 0.82 }, clarinet: { v: 0.74 }, flute: { v: 0.72 }, strings: { v: 0.9 }, harp: { v: 0.62, o: -1 }, chimes: { v: 0.6 }, bass: { v: 0.8 }, drums: { v: 0.46 } },
+            ch: '1 1 1 1 1 7 1 1 1 7 1 1 5 - 2 2 2 2 - - 1 7 1 1 1 7 1 6 3 - 3 - 3 1 5 3 1 5 2 5 4 3 1 1 1 3 2 5 4m 2 b7 5 1 5 2 5 4 3 1 1 1 3 2 5 ' +
+              '4m 2 b7 5 1 - 5 7 1 7 1 1 1 7 1 1 5 - 2 2 2 2 3 1 4 1 4 1 1 1 5 1',
             n: {
-              trumpet: 'A4:4 D5:4 F#5:4 | G5:11! F#5 | F#5:20 -:4 | A4:4 D5:4 F#5:4 | G5:4! F#5:6 E5:2 | A5:8! D5:4 | A4:8 -:4',
+              trumpet:
+                '-:48 A4:4 D5:4 F#5:4 G5:11! F#5 F#5:20! -:4 A4:4 D5:4 F#5:4 G5:4 F#5:6 E5:2 A5:8! D5:4 -:108 A4:4 D5:4 F#5:4 G5:11! F#5 F#5:20! ' +
+                '-:4 A4:4 D5:4 F#5:4 G5:4 F#5:6 E5:2 A5:8! D5:4 -:540 A4:4 D5:4 F#5:4 G5:11! F#5 F#5:20! -:4 A4:4 D5:4 F#5:4 G5:4 F#5:6 E5:2 A5:8! ' +
+                'D5:4 -:144 A4:4! -:4 G4:4! A4:4! -:4 G4:4! A4:4! -:8 G5:4! -:8 F#5:12!',
               clarinet:
-                '-:84 -:4 A4:2 B4:2 C#5:2 D5:2 | D#5:2 F#5:2 D#5:2 F#5:2 E5:4 | -:4 C5:2 D5:2 D#5:2 E5:2 | F#5:2 A5:2 F#5:2 A5:2 G5:4 | ' +
-                '-:4 E5:2 F#5:2 G5:2 A5:2 | A#5:2 C#6:2 B5:2 A#5:2 B5:2 C#6:2 | -:12 | F#5:8 E5:4 | D5:4 -:8',
+                '-:52 A4:4, D5:4, -:12 D5:20, -:8 A4:4, D5:4, C#5:4, C#5:6, -:18 A4:2 B4:2 C#5:2 D5:2 D#5:2 F#5:2 D#5:2 F#5:2 E5:4 -:4 C5:2 D5:2 ' +
+                'D#5:2 E5:2 F#5:2 A5:2 F#5:2 A5:2 G5:4 -:4 E5:2 F#5:2 G5:2 A5:2 A#5:2 C#6:2 B5:2 A#5:2 B5:2 C#6:2 E5:2 D6:2 C#6:2 D6:2 B5:2 G5:2 ' +
+                'F#5:4 D5:4 E5:4 -:16 A4:4, D5:4, -:12 D5:20, -:8 A4:4, D5:4, C#5:4, C#5:6, -:18 D4:2 E4:2 F#4:2 G#4:2 A4:2 B4:2 G#4:2 B4:2 A4:4 ' +
+                '-:4 G4:2 G#4:2 A4:2 B4:2 C#5:2 D5:2 C5:2 D5:2 C#5:4 -:4 C5:2 C#5:2 D#5:2 F5:2 F#5:2 G#5:2 A5:2 F5:2 G#5:2 F#5:2 A5:2 F5:2 G#5:2 ' +
+                'F#5:2 A5:2 F#5:2 A5:2 F#5:2 A5:2 F#5:2 A5:2 F5:2 F#5:2 A4:2 B4:2 C#5:2 D5:2 E5:2 -:192 D5:8, A4:4, C#5:8, G4:4, B4:8, E4:4, -:12 ' +
+                'D5:8, G4:4, C#5:8, G4:4, C#5:8, F#4:4, -:12 D5:8, A4:4, C#5:8, F#4:4, B4:8, E4:4, -:12 D5:8, G4:4, D#5:8, G4:4, E5:8, G4:4, -:36 ' +
+                'C#6:2 -:2 E5:2 F#5:2 G5:2 G#5:2 -:16 A4:4, D5:4, -:12 D5:20, -:8 A4:4, D5:4, C#5:4, C#5:6, -:18 A4:2 B4:2 C#5:2 D5:2 D#5:2 F#5:2 ' +
+                'D#5:2 F#5:2 E5:4 -:4 C5:2 D5:2 D#5:2 E5:2 F#5:2 A5:2 F#5:2 A5:2 G5:4 -:4 E5:2 F#5:2 G5:2 A5:2 A#5:2 C#6:2 B5:2 A#5:2 B5:2 C#6:2 ' +
+                'E5:2 D6:2 C#6:2 D6:2 B5:2 G5:2 F#5:4 C#5:4 E5:4 -:48 F#4:4 -:4 E4:4 F#4:4 -:4 E4:4 F#4:4 -:8 C#5:4 -:8 D5:12',
               flute:
-                '-:144 A#5:2 C#6:2 B5:2 A#5:2 B5:2 C#6:2 | E6:2! D6:2 C#6:2 D6:2 B5:2 G5:2 | -:12 | -:4 C#6 D6 C#6:2 A5:2 -:2 | -:36 ' +
-                'C#6 D6 C#6:2 B5:2 -:2 C#6:2 -:2 | -:36 D6 E6 D6:2 C#6:2 -:2 D6:2 -:2 | -:36 C#6 D6 C#6:2 B5:2 -:2 C#6:2 -:2',
+                '-:192 A#4:2 C#5:2 B4:2 A#4:2 B4:2 C#5:2 E5:2 D5:2 C#5:2 D5:2 B4:2 G4:2 -:168 F#5:2, G#5:2, A5:2, F5:2, G#5:2, F#5:2, A5:2, F5:2, ' +
+                'G#5:2, F#5:2, A5:2, F#5:2, A5:2, F#5:2, A5:2, F#5:2, A5:2, F5:2, -:48 C#6 D6 C#6 - B5:2 -:2 C#6:2 -:38 D6 C#6 D6 - C#6:2 -:2 D6:2 ' +
+                '-:38 C#6 D6 C#6 - B5:2 -:2 C#6:2 -:86 C#6 D6 C#6 - B5:2 -:2 C#6:2 -:38 D6 C#6 D6 - C#6:2 -:2 D6:2 -:38 C#6 D6 C#6 - B5:2 -:2 ' +
+                'C#6:2 -:242 A#4:2 C#5:2 B4:2 A#4:2 B4:2 C#5:2 E5:2 D5:2 C#5:2 D5:2 B4:2 G4:2 -:16 C#5 D5 C#5 - A4:2 -:2 B4 C#5 B4 - G4:2 -:2 ' +
+                'C#5:2 -:6 C#5 D5 C#5 - A4:2 -:2 B4 C#5 B4 - G4:2 -:2 C#5:2 -:2 D5:4 -:4 C#5:4 D5:4 -:4 C#5:4 D5:4 -:8 A5:4 -:8 D6:12',
               strings: [
-                '-:192 F#5:8! C#5:4 | E5:8 B4:4 | D5:8 G4:4 | A5:4, A5:2, -:2 A#5:2, -:2 | G5:8! D5:4 | F#5:8 C#5:4 | E5:8 A4:4 | F#5:4, F#5:2, -:2 F#5:2, -:2 | ' +
-                  'F#5:8! C#5:4 | E5:8 B4:4 | D5:8 G4:4 | A5:4, A5:2, -:2 A#5:2, -:2 | G5:8! D5:4 | G5:8 D#5:4 | G5:8! E5:4 | A5:6! -:6',
-                '-:192 D5:8, A4:4, | C#5:8, G4:4, | B4:8, E4:4, | -:12 | D5:8, G4:4, | C#5:8, G4:4, | C#5:8, F#4:4, | -:12 | ' +
-                  'D5:8, A4:4, | C#5:8, F#4:4, | B4:8, E4:4, | -:12 | D5:8, G4:4, | D#5:8, G4:4, | E5:8, G4:4, | E5:6, -:6'
+                '-:432 F#5:8! C#5:4 E5:8! B4:4 D5:8! G4:4 A5:4, A5:2, -:2 A#5:2, -:2 G5:8! D5:4 F#5:8! C#5:4 E5:8! A4:4 F#5:4, F#5:2, -:2 F#5:2, ' +
+                  '-:2 F#5:8! C#5:4 E5:8! B4:4 D5:8! G4:4 A5:4, A5:2, -:2 A#5:2, -:2 G5:8! D5:4 G5:8! D#5:4 G5:8! E5:4 A5:6! -:6 F#5:8! C#5:4 E5:8! ' +
+                  'B4:4 D5:8! G4:4 A5:4, A5:2, -:2 A#5:2, -:2 G5:8! D5:4 F#5:8! C#5:4 E5:8! A4:4 F#5:4, F#5:2, -:2 F#5:2, -:2 F#5:8! C#5:4 E5:8! ' +
+                  'B4:4 D5:8! G4:4 A5:4, A5:2, -:2 A#5:2, -:2 G5:8! D5:4 G5:8! D#5:4 G5:8! E5:4 A5:6! -:6 B5:8! A5:4 B5:8! A5:4 C#6:2! -:2 E5:2 ' +
+                  'F#5:2 G5:2 G#5:2 -:212 C#5:2 -:2 D5:2 -:18 C#5:2 -:2 D5:4! -:4 C#5:4! D5:4! -:4 C#5:4! D5:4! -:8 A5:4! -:8 D6:12!',
+                '-:432 D5:8, A4:4, C#5:8, G4:4, B4:8, E4:4, -:12 D5:8, G4:4, C#5:8, G4:4, C#5:8, F#4:4, -:12 D5:8, A4:4, C#5:8, F#4:4, B4:8, E4:4, ' +
+                  '-:12 D5:8, G4:4, D#5:8, G4:4, E5:8, G4:4, E5:6 -:6 D5:8, A4:4, C#5:8, G4:4, B4:8, E4:4, -:12 D5:8, G4:4, C#5:8, G4:4, C#5:8, ' +
+                  'F#4:4, -:12 D5:8, A4:4, C#5:8, F#4:4, B4:8, E4:4, -:12 D5:8, G4:4, D#5:8, G4:4, E5:8, G4:4, E5:6 -:6 D5:8, D5:4, D#5:8, D#5:4, ' +
+                  '-:224 G4:2 -:2 A4:2 -:18 G4:2 -:2 A4:4 -:4 G4:4 A4:4 -:4 G4:4 A4:4 -:8 G5:4 -:8 F#5:12'
               ],
               harp: [
-                '-:4 D3:3, - D3:3, - | -:4 E3:3, - E3:3, - | -:4 D3:3, - D3:3, - | -:4 D3:3, - D3:3, - | -:4 D3:3, - D3:3, - | -:4 D3:3, - D3:3, - | -:4 D3:3, - D3:3, - | -:4 D3:3, - D3:3, - | -:4 E3:3, - E3:3, - | -:4 E3:3, - E3:3, - | -:4 E3:3, - E3:3, - | -:4 E3:3, - E3:3, - | -:4 G3:3, - G3:3, - | -:4 E3:3, - E3:3, - | -:4 E3:3, - E3:3, - | -:4 F#3:3, - F#3:3, - | -:4 F#3:3, - F#3:3, - | -:4 F#3:3, - F#3:3, - | -:4 E3:3, - E3:3, - | -:4 E3:3, - E3:3, - | -:4 D3:3, - D3:3, - | -:4 E3:3, - E3:3, - | -:4 D3:3, - D3:3, - | -:4 D3:3, - D3:3, - | -:4 F#3:3, - F#3:3, - | -:4 F#3:3, - F#3:3, - | -:4 E3:3, - E3:3, - | -:4 E3:3, - E3:3, - | -:4 D3:3, - D3:3, - | -:4 D#3:3, - D#3:3, - | -:4 E3:3, - E3:3, - | A4:2 G4:2 E4:2 C#4:2 A3:2 E3:2',
-                '-:4 F#3:3, - F#3:3, - | -:4 G3:3, - G3:3, - | -:4 F#3:3, - F#3:3, - | -:4 F#3:3, - F#3:3, - | -:4 F#3:3, - F#3:3, - | -:4 G3:3, - G3:3, - | -:4 F#3:3, - F#3:3, - | -:4 F#3:3, - F#3:3, - | -:4 A3:3, - A3:3, - | -:4 A3:3, - A3:3, - | -:4 G3:3, - G3:3, - | -:4 G3:3, - G3:3, - | -:4 B3:3, - B3:3, - | -:4 G3:3, - G3:3, - | -:4 G3:3, - G3:3, - | -:4 A3:3, - A3:3, - | -:4 A3:3, - A3:3, - | -:4 A3:3, - A3:3, - | -:4 G3:3, - G3:3, - | -:4 G3:3, - G3:3, - | -:4 G3:3, - G3:3, - | -:4 G3:3, - G3:3, - | -:4 F#3:3, - F#3:3, - | -:4 F#3:3, - F#3:3, - | -:4 A3:3, - A3:3, - | -:4 A3:3, - A3:3, - | -:4 G3:3, - G3:3, - | -:4 G3:3, - G3:3, - | -:4 G3:3, - G3:3, - | -:4 G3:3, - G3:3, - | -:4 G3:3, - G3:3, - | -:12',
-                '-:4 A3:3, - A3:3, - | -:4 Bb3:3, - Bb3:3, - | -:4 A3:3, - A3:3, - | -:4 A3:3, - A3:3, - | -:4 A3:3, - A3:3, - | -:4 B3:3, - B3:3, - | -:4 A3:3, - A3:3, - | -:4 A3:3, - A3:3, - | -:12 | -:12 | -:4 B3:3, - B3:3, - | -:4 B3:3, - B3:3, - | -:4 E4:3, - E4:3, - | -:4 B3:3, - B3:3, - | -:4 C#4:3, - C#4:3, - | -:4 D4:3, - D4:3, - | -:4 D4:3, - D4:3, - | -:4 C#4:3, - C#4:3, - | -:4 B3:3, - B3:3, - | -:4 A3:3, - A3:3, - | -:4 B3:3, - B3:3, - | -:4 A3:3, - A3:3, - | -:4 A3:3, - A3:3, - | -:4 A3:3, - A3:3, - | -:4 D4:3, - D4:3, - | -:4 C#4:3, - C#4:3, - | -:4 B3:3, - B3:3, - | -:4 A3:3, - A3:3, - | -:12 | -:4 B3:3, - B3:3, - | -:4 C4:3, - C4:3, - | -:12'
+                '-:4 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 F#3:3, - A3:3, -:5 A#3:3, - A#3:3, -:5 A3:3, - A3:3, ' +
+                  '-:5 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 G3:3, - G3:3, -:5 A3:3, - A3:3, -:5 F#3:3, - A3:3, -:5 A3:3, - A3:3, -:5 A3:3, - A3:3, ' +
+                  '-:5 B3:3, - B3:3, -:5 B3:3, - B3:3, -:5 E4:3, - E4:3, -:5 G3:3, - G3:3, -:5 G#3:3, - G#3:3, - C#4:2 D#4:2 D4:2 C#4:2 B3:2 A#3:2 ' +
+                  '-:4 F#3:3, - A3:3, -:5 A#3:3, - A#3:3, -:5 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 G3:3, - G3:3, -:5 A3:3, - A3:3, ' +
+                  '-:5 B3:3, - B3:3, -:5 C#4:3, - C#4:3, -:5 C#4:3, - C#4:3, -:5 C#4:3, - C#4:3, -:5 C#4:3, - C#4:3, -:5 C#4:3, - E3:3, -:5 D3:3, - ' +
+                  'B3:3, -:5 C#4:3, - C#4:3, - C#4:3 -:13 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 B3:3, - B3:3, -:5 A3:3, - A3:3, -:5 G3:3, - G3:3, -:5 ' +
+                  'A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 B3:3, - B3:3, -:5 A3:3, - A3:3, -:5 ' +
+                  'G3:3, - G3:3, -:5 G3:3, - G3:3, -:5 G3:3, - G3:3, - A4:2 A4:2 B4:2 C#5:2 D5:2 E4:2 -:4 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 B3:3, ' +
+                  '- B3:3, -:5 A3:3, - A3:3, -:5 G3:3, - G3:3, -:5 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 A3:3, - ' +
+                  'A3:3, -:5 B3:3, - B3:3, -:5 A3:3, - A3:3, -:5 G3:3, - G3:3, -:5 G3:3, - G3:3, -:5 G3:3, - G3:3, - A4:2 A4:2 B4:2 C#5:2 D5:2 E4:2 ' +
+                  '-:4 D4:3, - D4:3, -:5 D#4:3, - D#4:3, - C#4:3 -:5 D4:3, - A4:2 G4:2 E4:2 C#4:2 C#4:3, -:5 F#3:3, - A3:3, -:5 A#3:3, - A#3:3, -:5 ' +
+                  'A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 A3:3, - A3:3, -:5 G3:3, - G3:3, -:5 A3:3, - A3:3, -:5 F#3:3, - A3:3, -:5 A3:3, - A3:3, -:5 ' +
+                  'A3:3, - A3:3, -:5 B3:3, - B3:3, -:5 B3:3, - B3:3, -:5 E4:3, - E4:3, -:5 G3:3, - G3:3, -:5 C#4:3, - C#4:3, - F#3:3 - D4:3, -:5 ' +
+                  'D4:3 -:5 A3:3 - A3:3 - D4:3 -:5 D4:3 -:5 A3:3 - A3:3 -:5 A3:3 - A3:3 -:5 A3:3 - A3:3 -:9 E3:3 -:9 A3:3 -:9',
+                '-:4 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 D3:3, - F#3:3, -:5 G3:3, - G3:3, -:5 F#3:3, - ' +
+                  'F#3:3, -:5 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 D3:3, - D3:3, -:5 F#3:3, - F#3:3, -:9 F#3:3, -:5 E3:3, - E3:3, -:5 G#3:3, - ' +
+                  'G#3:3, -:5 G3:3, - G3:3, -:5 G3:3, - G3:3, -:5 B3:3, - B3:3, -:5 E3:3, - E3:3, -:5 E3:3, - E3:3, - G3:3 -:13 D3:3, - F#3:3, -:5 ' +
+                  'G3:3, - G3:3, -:5 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 D3:3, - D3:3, -:5 F#3:3, - F#3:3, -:5 A#3:3, - ' +
+                  'A#3:3, -:5 A3:3, - A3:3, -:5 B3:3, - B3:3, -:5 A3:3, - A3:3, -:5 B3:3, - B3:3, -:5 A3:3, -:13 A#3:3, -:5 A3:3, - B3:3, - A3:3 ' +
+                  '-:13 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 G3:3, - G3:3, -:5 G3:3, - G3:3, -:5 D3:3, - D3:3, -:5 G3:3, - G3:3, -:5 F#3:3, - ' +
+                  'F#3:3, -:5 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 G3:3, - G3:3, -:5 G3:3, - G3:3, -:5 D3:3, - D3:3, -:5 ' +
+                  'D#3:3, - D#3:3, -:5 E3:3, - E3:3, - A3:3 -:13 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 G3:3, - G3:3, -:5 G3:3, - G3:3, -:5 D3:3, - ' +
+                  'D3:3, -:5 G3:3, - G3:3, -:5 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 G3:3, - G3:3, -:5 ' +
+                  'G3:3, - G3:3, -:5 D3:3, - D3:3, -:5 D#3:3, - D#3:3, -:5 E3:3, - E3:3, - A3:3 -:13 A3:3, - A3:3, -:5 A3:3, - A3:3, - A3:3 -:5 ' +
+                  'B3:3, - C#4:3 -:5 B3:2 A#3:2 -:4 D3:3, - F#3:3, -:5 G3:3, - G3:3, -:5 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 ' +
+                  'D3:3, - D3:3, -:5 F#3:3, - F#3:3, -:9 F#3:3, -:5 E3:3, - E3:3, -:5 G#3:3, - G#3:3, -:5 G3:3, - G3:3, -:5 G3:3, - G3:3, -:5 B3:3, ' +
+                  '- B3:3, -:5 E3:3, - E3:3, -:5 G3:3, - G3:3, -:5 A3:3, -:5 B3:3 -:5 E3:3 -:5 A3:3 -:5 B3:3 -:5 E3:3 -:9 D3:3 -:9 D3:3 -:25 F#3:3 ' +
+                  '-:9',
+                '-:4 D3:3, - D3:3, -:5 D3:3, - D3:3, -:5 D3:3, - D3:3, -:5 D3:3, - D3:3, -:17 E3:3, - E3:3, -:5 D3:3, - D3:3, -:5 D3:3, - D3:3, ' +
+                  '-:5 D3:3, - D3:3, -:53 E3:3, - E3:3, -:5 E3:3, - E3:3, -:5 E3:3, - E3:3, -:5 G3:3, - G3:3, -:25 E3:3 -:25 E3:3, - E3:3, -:5 D3:3, ' +
+                  '- D3:3, -:5 D3:3, - D3:3, -:5 D3:3, - D3:3, -:29 F#3:3, - F#3:3, -:5 F#3:3, - F#3:3, -:5 F3:3, - F3:3, -:5 F#3:3, - F#3:3, -:5 ' +
+                  'F3:3, - F3:3, -:5 F#3:3, -:13 F#3:3, -:5 F#3:3, - F3:3, -:53 E3:3, - E3:3, -:89 E3:3, - E3:3, -:37 G3:3 -:49 E3:3, - E3:3, -:89 ' +
+                  'E3:3, - E3:3, -:37 G3:3 -:41 E3:3, -:9 G3:3, -:17 E3:3, - E3:3, -:5 D3:3, - D3:3, -:5 D3:3, - D3:3, -:5 D3:3, - D3:3, -:53 E3:3, ' +
+                  '- E3:3, -:5 E3:3, - E3:3, -:5 E3:3, - E3:3, -:5 G3:3, - G3:3, -:29 F#3:3, -:21 F#3:3 -:77',
+                '-:860 E3:3, -:289'
               ],
+              chimes: '-:624 F#5:4 -:8 E5:4 -:8 D5:4 -:20 G5:4 -:8 F#5:4 -:8 E5:4 -:20 F#5:4 -:8 E5:4 -:8 D5:4 -:20 G5:4 -:8 G5:4 -:8 G5:4 -:356',
               bass:
-                rep('D2:10 -:2 | ', 5) + rep('D3:10 -:2 | ', 3) + 'C#3:10 -:2 | C3:10 -:2 | B2:10 -:2 | G2:10 -:2 | E2:10 -:2 | B2:10 -:2 | A2:10 -:2 | D3:10 -:2 | ' +
-                'D3:10 -:2 | A2:10 -:2 | E3:10 -:2 | A2:10 -:2 | B2:10 -:2 | A2:10 -:2 | D3:10 -:2 | A2:10 -:2 | ' +
-                'D3:10 -:2 | A2:10 -:2 | E3:10 -:2 | A2:10 -:2 | A#2:10 -:2 | B2:10 -:2 | C3:10 -:2 | C#3:6! -:6'
+                'D2:10 -:2 D2:10 -:2 D2:10 -:2 D2:10 -:2 D2:10 -:2 D2:10 -:2 D2:10 -:2 D2:10 -:2 D2:10 -:2 D3:10 -:2 D3:10 -:2 D3:10 -:2 C#3:10 ' +
+                '-:2 C3:10 -:2 B2:10 -:2 G2:10 -:2 E2:10 -:2 B2:10 -:2 A#2:10 -:2 A2:5 -:7 D2:10 -:2 D2:10 -:2 D2:10 -:2 D2:10 -:2 D2:10 -:2 D3:10 ' +
+                '-:2 D3:10 -:2 D3:10 -:2 C#3:10 -:2 B2:10 -:2 A2:10 -:2 G#2:10 -:2 F#2:10 -:2 F#3:10 -:2 E3:10 -:2 F#3:5 -:7 D3:10 -:2 A2:10 -:2 ' +
+                'E3:10 -:2 A2:10 -:2 B2:10 -:2 A2:10 -:2 D3:10 -:2 A2:10 -:2 D3:10 -:2 A2:10 -:2 E3:10 -:2 A2:10 -:2 A#2:10 -:2 B2:10 -:2 C3:10 ' +
+                '-:2 C#3:5 -:7 D3:10! -:2 A2:10 -:2 E3:10 -:2 A2:10 -:2 B2:10! -:2 A2:10 -:2 D3:10 -:2 A2:10 -:2 D3:10! -:2 A2:10 -:2 E3:10 -:2 ' +
+                'A2:10 -:2 A#2:10! -:2 B2:10 -:2 C3:10 -:2 C#3:5 -:7 F3:10 -:2 F3:10 -:2 E3:5 -:7 A3:5 -:7 D2:10 -:2 D2:10 -:2 D2:10 -:2 D2:10 -:2 ' +
+                'D2:10 -:2 D3:10 -:2 D3:10 -:2 D3:10 -:2 C#3:10 -:2 C3:10 -:2 B2:10 -:2 G2:10 -:2 E2:10 -:2 B2:10 -:2 A2:10 -:2 D3:5 -:7 G3:10 -:2 ' +
+                'F#3:5 -:7 G3:10 -:2 D3:4 -:8 D3:4 -:8 D3:4 -:8 A2:4 -:8 D2:4 -:8'
             },
-            d: ['.'.repeat(192) + rep('o...........', 15) + '............', '', '', '.'.repeat(192) + 'x' + '.'.repeat(95) + 'x' + '.'.repeat(95)]
+            d: [
+              '.'.repeat(432) + rep('o...........', 16) + rep('x...........', 16) + '.'.repeat(240) + rep('x...........', 3) + rep('X...........', 5),
+              '.'.repeat(720) + rep('....o...o...', 7) + '.'.repeat(276) + rep('x.o.x.o.x.x.', 2) + '.'.repeat(48),
+              '.'.repeat(624) + rep('....o...o...', 16) + '.'.repeat(336),
+              '.'.repeat(432) + 'x...........' + '.'.repeat(180) + rep('x...............................................................................................', 2) + '.'.repeat(240) + 'x...........' + '.'.repeat(72) + 'x...........'
+            ]
           },
           {
             title: 'In the Hall of the Mountain King',
-            by: 'Edvard Grieg, 1875. Clarinet, trumpet and marching drums in B minor',
-            set: { key: 11, scale: 'minor', bpm: 126, bars: 8, air: 0.3, kit: 'march', cs: { i: 'strings', p: 'held', x: 0 } },
-            mix: { chords: { m: 1 }, clarinet: { v: 0.8 }, trumpet: { v: 0.84 }, strings: { v: 0.7 }, bass: { v: 0.84 }, drums: { v: 0.62 } },
-            ch: '1 1 1 3 1 1 1 3',
+            by: 'Edvard Grieg, 1875. Clarinet, trumpet, strings and marching drums in B minor',
+            set: { key: 11, scale: 'minor', bpm: 138, bars: 24, air: 0.3, kit: 'march', cs: { i: 'strings', p: 'held', x: 0 } },
+            mix: { chords: { m: 1 }, clarinet: { v: 0.8 }, trumpet: { v: 0.84 }, strings: { v: 0.74 }, chimes: { v: 0.6 }, bass: { v: 0.84 }, drums: { v: 0.62 } },
+            ch: '1 1 1 3 5M 5M 5M 5M 1 1 1 3 5M 5M 5M 5M 1 1 1 3 5M 5M 5M 5M',
             n: {
-              clarinet: 'B3 C#4 D4 E4 F#4 D4 F#4:2 | F4 C#4 F4:2 E4 C4 E4:2 | B3 C#4 D4 E4 F#4 D4 F#4 B4 | A4 F#4 D4 F#4 A4:3! -',
-              trumpet: '-:32 B4! C#5 D5 E5 F#5 D5 F#5:2! | F5 C#5 F5:2! E5 C5 E5:2! | B4! C#5 D5 E5 F#5 D5 F#5 B5! | A5 F#5 D5 F#5 A5:3! -',
-              strings: '-:32 B3, C#4, D4, E4, F#4, D4, F#4:2, | F4, C#4, F4:2, E4, C4, E4:2, | B3, C#4, D4, E4, F#4, D4, F#4, B4, | A4, F#4, D4, F#4, A4:3 -',
-              bass: rep(rep('B1:1 - F#2:1 - ', 6) + rep('D2:1 - A2:1 - ', 2), 2)
+              clarinet:
+                'B3, C#4, D4, E4, F#4, D4, F#4:2, | F4, C#4, F4:2, E4, C4, E4:2, | B3, C#4, D4, E4, F#4, D4, F#4, B4, | A4, F#4, D4, F#4, A4:4, ' +
+                'F#4, G#4, A#4, B4, C#5, A#4, C#5:2, | D5, A#4, D5:2, C#5, A#4, C#5:2, | F#4, G#4, A#4, B4, C#5, A#4, C#5:2, | D5, A#4, D5:2, ' +
+                'C#5:2, F#4:2, B3 C#4 D4 E4 F#4 D4 F#4:2 | F4 C#4 F4:2 E4 C4 E4:2 | B3 C#4 D4 E4 F#4 D4 F#4 B4 | A4 F#4 D4 F#4 A4:4 F#4 G#4 A#4 B4 ' +
+                'C#5 A#4 C#5:2 | D5 A#4 D5:2 C#5 A#4 C#5:2 | F#4 G#4 A#4 B4 C#5 A#4 C#5:2 | D5 A#4 D5:2 C#5:2 F#4:2 B4 C#5 D5 E5 F#5 D5 F#5:2 | F5 ' +
+                'C#5 F5:2 E5 C5 E5:2 | B4 C#5 D5 E5 F#5 D5 F#5 B5 | A5 F#5 D5 F#5 A5:4 F#4 G#4 A#4 B4 C#5 A#4 C#5:2 | D5 A#4 D5:2 C#5 A#4 C#5:2 | ' +
+                'F#4 G#4 A#4 B4 C#5 A#4 C#5:2 | D5 A#4 D5:2 C#5:2 F#4:2',
+              strings: [
+                '-:64 B3, C#4, D4, E4, F#4, D4, F#4:2, | F4, C#4, F4:2, E4, C4, E4:2, | B3, C#4, D4, E4, F#4, D4, F#4, B4, | A4, F#4, D4, F#4, ' +
+                  'A4:4, F#4, G#4, A#4, B4, C#5, A#4, C#5:2, | D5, A#4, D5:2, C#5, A#4, C#5:2, | F#4, G#4, A#4, B4, C#5, A#4, C#5:2, | D5, A#4, ' +
+                  'D5:2, C#5:2, F#4:2, B4 C#5 D5 E5 F#5 D5 F#5:2 | F5 C#5 F5:2 E5 C5 E5:2 | B4 C#5 D5 E5 F#5 D5 F#5 B5 | A5 F#5 D5 F#5 A5:4 F#4 G#4 ' +
+                  'A#4 B4 C#5 A#4 C#5:2 | D5 A#4 D5:2 C#5 A#4 C#5:2 | F#4 G#4 A#4 B4 C#5 A#4 C#5:2 | D5 A#4 D5:2 C#5:2 F#4:2',
+                '-:128 B3 C#4 D4 E4 F#4 D4 F#4:2 | F4 C#4 F4:2 E4 C4 E4:2 | B3 C#4 D4 E4 F#4 D4 F#4 B4 | A4 F#4 D4 F#4 A4:4 -:32'
+              ],
+              trumpet:
+                '-:64 -:64 B4! C#5! D5! E5! F#5! D5! F#5:2! | F5! C#5! F5:2! E5! C5! E5:2! | B4! C#5! D5! E5! F#5! D5! F#5! B5! | A5! F#5! D5! ' +
+                'F#5! A5:4! F#5! G#5! A#5! B5! C#5! A#4! C#5:2! | D5! A#4! D5:2! C#5! A#4! C#5:2! | F#4! G#4! A#4! B4! C#5! A#4! C#5:2! | B4:2! ' +
+                'F#4:2! B4:2! -:2',
+              chimes: '-:128 B5 - F#5 - B5 - F#5 - B5 - F#5 - B5 - F#5 - B5 - F#5 - B5 - F#5 - A5 - F#5 - A5 - F#5 - -:32',
+              bass:
+                'B1 - F#2 - B1 - F#2 - B1 - F#2 - B1 - F#2 - B1 - F#2 - B1 - F#2 - D2 - A2 - D2 - A2 - F#2 - C#3 - F#2 - C#3 - F#2 - C#3 - F#2 - ' +
+                'C#3 - F#2 - C#3 - F#2 - C#3 - F#2 - C#3 - F#2 - C#3 - B1 - F#2 - B1 - F#2 - B1 - F#2 - B1 - F#2 - B1 - F#2 - B1 - F#2 - D2 - A2 - ' +
+                'D2 - A2 - F#2 - C#3 - F#2 - C#3 - F#2 - C#3 - F#2 - C#3 - F#2 - C#3 - F#2 - C#3 - F#2 - C#3 - F#2 - C#3 - B1 - F#2 - B1 - F#2 - ' +
+                'B1 - F#2 - B1 - F#2 - B1 - F#2 - B1 - F#2 - D2 - A2 - D2 - A2 - F#2! - C#3 - F#2! - C#3 - F#2! - C#3 - F#2! - C#3 - F#2! - C#3 - ' +
+                'F#2! - C#3 - B1! - F#2 - B1! -:3'
             },
             d: [
-              rep('o.......', 4) + rep('X...x...', 4),
-              '............................o.xx' + rep('o.xoo.xo', 3) + 'o.xox.xX',
-              rep('..o...o.', 4) + rep('..x...x.', 4),
-              '................................X...............x.......x.......'
+              '.'.repeat(32) + rep('o.......', 4) + rep('x...o...', 8) + rep('X...x...', 7) + 'X.X.X...',
+              '.'.repeat(60) + 'o.xx' + rep('....o...', 7) + 'o.o.o.xx' + rep('x.xxx.xo', 7) + 'X.X.X...',
+              '.'.repeat(64) + rep('..o...o.', 8) + rep('..x...x.', 7) + '........',
+              '.'.repeat(64) + 'o' + '.'.repeat(63) + 'X' + '.'.repeat(31) + rep('x...............', 1) + 'x.......X.X.X...'
             ]
           },
           {
@@ -3067,7 +3554,7 @@
           return irs[r];
         }
         function graph(ctx) {
-          const G = { ctx, in: {}, g: {}, live: [] },
+          const G = { ctx, in: {}, g: {}, tone: {}, echo: {}, pan: {}, live: [] },
             sum = ctx.createGain(),
             cp = ctx.createDynamicsCompressor(),
             mk = ctx.createGain(),
@@ -3076,7 +3563,20 @@
             ri = ctx.createGain(),
             hp = ctx.createBiquadFilter(),
             cv = ctx.createConvolver(),
-            wet = ctx.createGain();
+            wet = ctx.createGain(),
+            delay = ctx.createDelay(2.5),
+            again = ctx.createGain(),
+            dull = ctx.createBiquadFilter();
+          // the echo: each return is quieter and duller than the one before
+          again.gain.value = 0.42;
+          dull.type = 'lowpass';
+          dull.frequency.value = 3400;
+          delay.connect(dull);
+          dull.connect(again);
+          again.connect(delay);
+          dull.connect(sum);
+          dull.connect(ri);
+          G.delay = delay.delayTime;
           cp.threshold.value = -20;
           cp.knee.value = 16;
           cp.ratio.value = 2.4;
@@ -3106,14 +3606,26 @@
             const p = PARTS[PI[id]],
               i = ctx.createGain(),
               g = ctx.createGain(),
-              sd = ctx.createGain();
+              sd = ctx.createGain(),
+              tone = ctx.createBiquadFilter(),
+              ed = ctx.createGain();
+            tone.type = 'lowpass';
+            tone.Q.value = -3;
+            tone.frequency.value = 2e4;
+            ed.gain.value = 0;
             let o = g;
             if (ctx.createStereoPanner) {
               o = ctx.createStereoPanner();
-              o.pan.value = p ? p.pan : id === 'chords' ? -0.06 : 0;
+              o.pan.value = place(id);
               g.connect(o);
+              G.pan[id] = o.pan;
             }
-            i.connect(g);
+            i.connect(tone);
+            tone.connect(g);
+            g.connect(ed);
+            ed.connect(delay);
+            G.tone[id] = tone.frequency;
+            G.echo[id] = ed.gain;
             o.connect(sum);
             sd.gain.value = p ? p.send : id === 'chords' ? 0.4 : 0.13;
             o.connect(sd);
@@ -3131,9 +3643,15 @@
           for (const b of BUSES) {
             const m = S.mix[b],
               v = m.m || (solo && !m.s) ? 0 : 1.35 * m.v ** 1.7,
-              p = G.g[b].gain;
-            now == null ? (p.value = v) : p.setTargetAtTime(v, now, 0.02);
+              set = (p, v) => (now == null ? (p.value = v) : p.setTargetAtTime(v, now, 0.02));
+            set(G.g[b].gain, v);
+            set(G.echo[b], 0.75 * m.d ** 1.3);
+            set(G.tone[b], 220 * (2e4 / 220) ** m.f);
+            if (G.pan[b]) set(G.pan[b], m.p);
           }
+          // three quarters of a beat, or two thirds where beats fall into three
+          const gap = (60 / S.bpm) * (S.div === 3 ? 2 / 3 : 0.75);
+          now == null ? (G.delay.value = gap) : G.delay.setTargetAtTime(gap, now, 0.03);
           const w = 2.1 * S.air ** 1.6;
           now == null ? (G.wet.gain.value = w) : G.wet.gain.setTargetAtTime(w, now, 0.05);
         }
@@ -3183,6 +3701,7 @@
             src.stop(e + P.rel * 2);
           }
           keep(G, src, g, end);
+          return { src, g, rel: P.ring ? 0 : P.rel };
         }
         let turn = 0;
         function drum(G, d, t, vel, k) {
@@ -3237,6 +3756,7 @@
           S.notes.forEach((n, i) => {
             const p = PARTS[n.p];
             put(n.t, {
+              n,
               b: p.id,
               i: sound(p.id),
               m: tonic() + n.s + (p.shift || 0) + 12 * S.mix[p.id].o,
@@ -3246,7 +3766,7 @@
             });
           });
           S.hits.forEach(h =>
-            put(h.t, { d: h.d, v: LOUD[h.v] * (1 + (wob(h.t, h.d, 1) - 0.5) * 0.1), o: wob(h.t, h.d, 2) * 0.004, k: Math.round(h.t / stepT()) })
+            put(h.t, { n: h, d: h.d, v: LOUD[h.v] * (1 + (wob(h.t, h.d, 1) - 0.5) * 0.1), o: wob(h.t, h.d, 2) * 0.004, k: Math.round(h.t / stepT()) })
           );
           const inst = S.cs.i,
             snd = sound(inst, 'chords'),
@@ -3309,6 +3829,18 @@
         }
         let ctx = null,
           G = null;
+        let loop = null; // the bars that go round, [a, b), or the whole tune
+        // where a count that only ever grows lies in the tune
+        const inTune = pos => {
+          const a = loop ? loop.a * BT() : 0,
+            n = loop ? (loop.b - loop.a) * BT() : total();
+          return pos < a ? pos : a + ((pos - a) % n);
+        };
+        function setLoop(a, b) {
+          steady(() => (loop = a == null ? null : { a, b }));
+          drawRail();
+          frameSoon();
+        }
         const P = { on: false, pos: 0, k: 0, a: 0, timer: 0 },
           spt = () => 60 / S.bpm / TPB,
           timeAt = n => P.a + (warp(n) - warp(P.k)) * spt();
@@ -3339,21 +3871,23 @@
         function pump(ahead = 0) {
           if (!P.on || ctx.state !== 'running') return;
           const hor = ctx.currentTime + (document.hidden ? 1.5 : 0.15 + ahead),
-            n = total(),
             E = events();
           let c = 0;
           while (timeAt(P.pos) < hor && c++ < 4000) {
             const T = timeAt(P.pos),
-              a = E.get(P.pos % n);
+              i = inTune(P.pos),
+              a = E.get(i);
+            if (jam.click && i % TPB === 0 && T > ctx.currentTime - 0.05) tick(T, i % BT() === 0);
             if (a && T > ctx.currentTime - 0.12)
               for (const e of a) {
+                if (e.n && jam.fresh.has(e.n)) continue; // just played by hand
                 if (e.l) e.len = timeAt(P.pos + e.l) - T;
                 fire(G, e, T);
               }
             P.pos++;
           }
         }
-        async function play(from = 0) {
+        async function play(from = loop ? loop.a * BT() : 0, lead = 0) {
           wake();
           const ids = need(),
             btn = $('#play');
@@ -3378,7 +3912,8 @@
           if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 600))]);
           P.on = true;
           P.pos = P.k = P.first = from;
-          P.a = ctx.currentTime + 0.1;
+          P.a = ctx.currentTime + 0.1 + lead * TPB * spt();
+          for (let i = 0; i < lead; i++) tick(ctx.currentTime + 0.1 + i * TPB * spt(), i === 0);
           G.out.gain.cancelScheduledValues(0);
           G.out.gain.value = 1;
           pump();
@@ -3396,6 +3931,7 @@
           if (!P.on) return;
           P.on = false;
           clearInterval(P.timer);
+          if (jam.rec) endTake();
           const t = ctx.currentTime;
           for (const v of G.live)
             try {
@@ -3413,9 +3949,9 @@
             return;
           }
           const T = timeAt(P.pos),
-            lap = P.pos % total();
+            lap = inTune(P.pos);
           fn();
-          P.pos = P.k = lap % total();
+          P.pos = P.k = lap >= (loop ? loop.b * BT() : total()) ? (loop ? loop.a * BT() + (lap % BT()) : lap % total()) : lap;
           P.a = T;
         }
         const where = () => {
@@ -3451,14 +3987,31 @@
         async function bounce() {
           await Promise.all(need().map(load));
           const n = total(),
-            dur = warp(n) * spt() + 2.8,
+            dur = warp(n) * spt() + 2.8 + (BUSES.some(b => S.mix[b].d && !S.mix[b].m) ? 2.4 : 0),
             o = new OAC(2, Math.ceil(dur * 44100), 44100),
             g = graph(o);
           g.off = true;
           mixdown(g);
           const E = events(),
             T = k => 0.03 + warp(k) * spt();
-          for (const [k, a] of E) for (const e of a) fire(g, e.l ? { ...e, len: T(k + e.l) - T(k) } : e, T(k));
+          const line = [...E].sort((a, b) => a[0] - b[0]);
+          let next = 0;
+          const until = t => {
+            for (; next < line.length && T(line[next][0]) < t; next++) {
+              const [k, a] = line[next];
+              for (const e of a) fire(g, e.l ? { ...e, len: T(k + e.l) - T(k) } : e, T(k));
+            }
+          };
+          // Notes that wait their turn still cost time, so they are added a few seconds ahead. Firefox cannot pause a rendering and gets them all at once.
+          const lap = 4;
+          if (o.suspend && dur > 3 * lap) {
+            until(lap + 1);
+            for (let t = lap; t < dur - 0.1; t += lap)
+              o.suspend(t).then(() => {
+                until(t + lap + 1);
+                o.resume();
+              });
+          } else until(Infinity);
           const b = await o.startRendering();
           let m = 0;
           for (let c = 0; c < 2; c++) for (const x of b.getChannelData(c)) m = Math.max(m, Math.abs(x));
@@ -3645,10 +4198,12 @@
           return { cv, pad: pad / D, w: W / D, h: H / D };
         }
         const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)),
-          dusk = () => (root.dataset.sky === 'dusk' ? 1 : 0),
+          flat = () => root.dataset.look === 'studio' && isIn() && !framing, // the studio view, but never in a saved picture
+          dusk = () => (root.dataset.sky === 'dusk' || flat() ? 1 : 0),
           PAL = [0, 1].map(m => PARTS.map(p => p.c[m].map(rgb))),
           LPAL = [0, 1].map(m => LANES.map(c => c[m].map(rgb)));
-        let sprites = new Map();
+        let sprites = new Map(),
+          framing = false;
         function sprite(kind, i, w, h, seed, D, lit, m = dusk()) {
           const k = `${kind}${i}${lit} ${w.toFixed(1)} ${h.toFixed(1)} ${seed} ${D} ${m}`;
           let s = sprites.get(k);
@@ -3681,11 +4236,13 @@
           fg = fx.getContext('2d'),
           mg = mini.getContext('2d'),
           view = { off: 0, to: 0, n: 4, free: false };
-        const under = new Map();
+        const under = new Map(),
+          chosen = new Set(); // the notes and drum hits that are selected
         let L = { R: 15 },
           brush = 0,
           size = 1,
           wiping = false,
+          selecting = false,
           dirty = true,
           intro = false,
           order = [],
@@ -3716,7 +4273,8 @@
             sp = S.beats * S.div,
             fit = Math.floor(gw / ((small ? 20.5 : 22) * sp)),
             n = fit >= S.bars ? S.bars : [8, 4, 2, 1].find(k => k <= Math.max(1, fit));
-          L = { W, H, D, R, small, gx, gw, rail, gy, rh, cy, chh, dy, lh, sp, sw: gw / (n * sp), bw: gw / n, rows: rowsOf() };
+          const per = [1, 2, 4, 8, 16, 32].find(k => (gw / S.bars) * k >= 20) || 64;
+          L = { W, H, D, R, small, per, gx, gw, rail, gy, rh, cy, chh, dy, lh, sp, sw: gw / (n * sp), bw: gw / n, rows: rowsOf() };
           view.n = n;
           view.to = clamp(Math.round(view.to), 0, Math.max(0, S.bars - n));
           view.off = clamp(view.off, 0, Math.max(0, S.bars - n));
@@ -3781,21 +4339,47 @@
           order.sort((a, b) => (a.p === brush) - (b.p === brush));
         }
         function dab(n) {
-          const w = (n.l / stepT()) * L.sw - Math.max(1.5, L.sw * 0.06),
+          const w = Math.max(2, (n.l / stepT()) * L.sw - Math.max(1.5, L.sw * 0.06)),
             k = under.get(n) || 0,
             q = k ? Math.max(0.55, 1 - 0.16 * k) : 1,
-            h = Math.max(5, L.rh * [0.46, 0.66, 0.88][n.v] * q);
+            h = flat() ? L.rh - 2 : Math.max(5, L.rh * [0.46, 0.66, 0.88][n.v] * q);
+          if (flat()) return { x: X(n.t) + 0.5, y: rowY(rowAt(n.s)) + 1, w: Math.max(2, (n.l / stepT()) * L.sw - 1), h };
           return { x: X(n.t) + L.sw * 0.03 + 0.5, y: rowY(rowAt(n.s)) + (L.rh - h) / 2 + k * L.rh * 0.17, w, h };
         }
         function pip(h) {
+          if (flat()) return { x: X(h.t) + 1.5, y: L.dy + h.d * L.lh + 3, w: L.sw - 3, h: L.lh - 6 };
           const s = Math.min(L.lh * 0.86, L.sw * 0.96) * [0.54, 0.76, 1][h.v],
             w = Math.min(s * 1.12, L.sw * 0.98);
           return { x: X(h.t) + L.sw / 2 - w / 2, y: L.dy + h.d * L.lh + (L.lh - s) / 2, w, h: s };
+        }
+        // a note in the studio view: a plain block, brighter when louder, with its name where there is room
+        function putBlock(g, n, b, bright) {
+          const mine = n.p === brush || chosen.has(n),
+            c = PARTS[n.p].c[1];
+          g.globalAlpha = (audible(PARTS[n.p].id) ? 1 : 0.3) * (mine ? [0.66, 0.84, 1][n.v] : [0.3, 0.38, 0.46][n.v]);
+          g.fillStyle = bright ? c[1] : c[0];
+          g.beginPath();
+          g.roundRect(b.x, b.y, b.w, b.h, 2.5);
+          g.fill();
+          g.fillStyle = c[1];
+          if (S.mix[PARTS[n.p].id].e) g.fillRect(b.x + 2, b.y + b.h - 2.5, Math.max(0, b.w - 4), 1.5);
+          g.fillRect(b.x, b.y, Math.min(3, b.w / 2), b.h);
+          if (mine && b.w > 30 && b.h > 12) {
+            g.fillStyle = '#14181c';
+            g.textAlign = 'left';
+            g.textBaseline = 'middle';
+            g.font = `600 ${Math.min(12, b.h - 3)}px -apple-system,BlinkMacSystemFont,Inter,sans-serif`;
+            g.fillText(noteName(n.s, (PARTS[n.p].shift || 0) + 12 * S.mix[PARTS[n.p].id].o), b.x + 7, b.y + b.h / 2 + 0.5);
+          }
         }
         const seedOf = n => (((n.t / 3) * 7 + n.s * 13) % 7) | 0;
         function putDab(g, n, to) {
           const b = dab(n);
           if (b.x > L.gx + L.gw || b.x + b.w < L.gx) return;
+          if (flat()) {
+            if (to > n.t) putBlock(g, n, b);
+            return;
+          }
           const s = sprite('n', n.p, b.w, b.h, seedOf(n), L.D, S.mix[PARTS[n.p].id].e);
           g.globalAlpha = audible(PARTS[n.p].id) ? 1 : 0.34;
           if (to < n.t + n.l) {
@@ -3816,6 +4400,14 @@
             cy = b.y + b.h / 2,
             c = LANES[h.d][m][0];
           g.globalAlpha = audible('drums') ? 1 : 0.34;
+          if (flat()) {
+            g.globalAlpha *= [0.5, 0.75, 1][h.v];
+            g.fillStyle = grow > 1 ? '#fff' : c;
+            g.beginPath();
+            g.roundRect(b.x, b.y, b.w, b.h, 3);
+            g.fill();
+            return;
+          }
           if (m) {
             const R = b.h * 1.45 * grow,
               q = g.createRadialGradient(cx, cy, 0, cx, cy, R);
@@ -3831,6 +4423,7 @@
           const m = S.mix[b];
           return !m.m && (m.s || !BUSES.some(k => S.mix[k].s));
         };
+        const black = v => [1, 3, 6, 8, 10].includes((((S.key + v) % 12) + 12) % 12);
         function draw(to = Infinity) {
           const g = bg,
             m = dusk(),
@@ -3843,6 +4436,19 @@
           g.beginPath();
           g.rect(gx - 1, 0, gw + 2, L.H);
           g.clip();
+          if (flat()) {
+            // the black keys' rows are darker, as on every piano roll, and every other beat of the drums is lighter
+            g.fillStyle = '#262d33';
+            g.fillRect(gx, gy, gw, R * rh);
+            g.fillStyle = '#20262b';
+            L.rows.forEach((v, i) => black(v) && g.fillRect(gx, rowY(i), gw, rh));
+            const w = L.sw * S.div,
+              b0 = Math.floor(view.off * S.beats);
+            for (let i = b0; i <= b0 + view.n * S.beats + 1; i++) {
+              g.fillStyle = i % 2 ? '#262d33' : '#2d353c';
+              g.fillRect(gx + (i / S.beats - view.off) * L.bw, dy, w, 4 * lh);
+            }
+          }
           // lighter rows belong to the chord underneath
           for (const s of spans()) {
             const x0 = X(s.t),
@@ -3850,11 +4456,11 @@
             if (x1 < gx || x0 > gx + gw) continue;
             const k = chord(s.c),
               set = new Set(k.iv.map(i => (k.r + i) % 12));
-            g.fillStyle = m ? 'rgba(150,196,255,.15)' : 'rgba(255,253,240,.36)';
+            g.fillStyle = flat() ? 'rgba(255,255,255,.055)' : m ? 'rgba(150,196,255,.15)' : 'rgba(255,253,240,.36)';
             L.rows.forEach((v, i) => {
               if (set.has(v % 12)) {
                 g.beginPath();
-                g.roundRect(x0 + 1.5, rowY(i) + 1, x1 - x0 - 3, rh - 2, Math.min(8, rh * 0.3));
+                flat() ? g.rect(x0, rowY(i), x1 - x0, rh) : g.roundRect(x0 + 1.5, rowY(i) + 1, x1 - x0 - 3, rh - 2, Math.min(8, rh * 0.3));
                 g.fill();
               }
             });
@@ -3876,7 +4482,7 @@
           for (let i = 0; i <= R; i++) {
             const v = L.rows[i],
               y = rowY(i - 1);
-            line(gx, y, gx + gw, y, ink, (v % 12 === 0 && i < R) || (i && L.rows[i - 1] % 12 === 0) ? 0.2 : 0.085);
+            line(gx, y, gx + gw, y, flat() ? '0,0,0' : ink, (v % 12 === 0 && i < R) || (i && L.rows[i - 1] % 12 === 0) ? 0.2 : 0.085);
           }
           const a = Math.floor(view.off * L.sp),
             b = Math.ceil((view.off + view.n) * L.sp);
@@ -3884,13 +4490,23 @@
             const x = Math.round((gx + (i / L.sp - view.off) * L.bw) * 2) / 2,
               bar = i % L.sp === 0,
               bt = i % S.div === 0;
-            line(x, gy, x, bottom, ink, bar ? 0.42 : bt ? 0.17 : 0.07, bar ? 1.4 : 1);
-            line(x, dy, x, dy + 4 * lh, '255,248,226', bar ? 0.4 : bt ? 0.17 : 0.07, bar ? 1.4 : 1);
+            line(x, gy, x, bottom, flat() ? (bar ? '190,205,215' : '0,0,0') : ink, bar ? 0.42 : bt ? 0.17 : 0.07, bar ? 1.4 : 1);
+            line(x, dy, x, dy + 4 * lh, flat() ? '0,0,0' : '255,248,226', bar ? 0.4 : bt ? 0.17 : 0.07, bar ? 1.4 : 1);
           }
           for (let i = 0; i <= 4; i++) line(gx, dy + i * lh, gx + gw, dy + i * lh, '255,248,226', 0.1);
           for (const n of order) putDab(g, n, to);
           for (const h of S.hits) if (h.t < to) putPip(g, h);
           g.globalAlpha = 1;
+          if (chosen.size) {
+            g.strokeStyle = m ? '#fcd05c' : '#1c2218';
+            g.lineWidth = 2;
+            g.beginPath();
+            for (const x of chosen) {
+              const b = isHit(x) ? pip(x) : dab(x);
+              if (b.x < gx + gw && b.x + b.w > gx) g.roundRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4, 5);
+            }
+            g.stroke();
+          }
           g.restore();
           g.textAlign = 'right';
           g.textBaseline = 'middle';
@@ -3899,13 +4515,31 @@
             sh = PARTS[brush].shift || 0,
             oc = 12 * S.mix[PARTS[brush].id].o,
             F = '-apple-system,BlinkMacSystemFont,Inter,sans-serif';
+          if (flat()) {
+            // the piano beside the roll
+            const kx = gx - (L.small ? 44 : 58),
+              kw = gx - kx - 2;
+            L.rows.forEach((v, i) => {
+              g.fillStyle = black(v) ? '#15191d' : v % 12 === 0 ? '#cfd6db' : '#aab4bb';
+              g.beginPath();
+              g.roundRect(kx, rowY(i) + 0.5, kw, rh - 1, 2);
+              g.fill();
+            });
+          }
           L.rows.forEach((v, i) => {
             const t = v % 12 === 0;
             if (!t && !every && v % 12 !== 7) return;
             g.font = `${t ? 650 : 450} ${t ? 13 : fs}px ${F}`;
-            g.fillStyle = `rgba(${m ? '247,241,230' : '28,34,24'},${t ? 1 : 0.8})`;
+            g.fillStyle = flat() ? (black(v) ? '#9ba7b0' : '#1b2025') : `rgba(${m ? '247,241,230' : '28,34,24'},${t ? 1 : 0.8})`;
             g.fillText(noteName(v, sh + oc), gx - (L.small ? 6 : 11), rowY(i) + rh / 2 + 0.5);
           });
+          if (jam.on) {
+            g.textAlign = 'left';
+            g.fillStyle = flat() ? '#c4590a' : m ? '#fcd05c' : '#175f8f';
+            g.font = `650 ${Math.min(13, Math.max(9, rh * 0.72))}px ${F}`;
+            L.rows.forEach((v, i) => g.fillText(keyFor(i), gx - (L.small ? 42 : 56), rowY(i) + rh / 2 + 0.5));
+            g.textAlign = 'right';
+          }
           g.font = `500 13px ${F}`;
           g.fillStyle = 'rgba(248,243,226,.94)';
           ((L.small && KITS[S.kit][3]) || KITS[S.kit][1]).forEach((n, i) => g.fillText(n, gx - (L.small ? 6 : 11), dy + i * lh + lh / 2 + 0.5));
@@ -3919,18 +4553,22 @@
           g.setTransform(L.D, 0, 0, L.D, 0, 0);
           g.clearRect(0, 0, w, h);
           const bw = w / S.bars;
-          for (let b = 0; b < S.bars; b++) {
-            g.fillStyle = m ? 'rgba(18,28,64,.42)' : 'rgba(255,253,245,.42)';
+          for (let b = 0; b < S.bars; b += L.per) {
+            g.fillStyle = flat() ? '#262d33' : m ? 'rgba(18,28,64,.42)' : 'rgba(255,253,245,.42)';
             g.beginPath();
-            g.roundRect(b * bw + 1.5, 0, bw - 3, h, 8);
+            g.roundRect(b * bw + 1.5, 0, Math.min(L.per, S.bars - b) * bw - 3, h, flat() ? 3 : 8);
             g.fill();
+          }
+          if (loop) {
+            g.fillStyle = m ? '#fcd05c' : '#1c2218';
+            g.fillRect(loop.a * bw + 2, h - 3, (loop.b - loop.a) * bw - 4, 3);
           }
           if (view.n < S.bars) {
             g.fillStyle = m ? 'rgba(247,241,230,.2)' : 'rgba(255,253,245,.62)';
-            g.strokeStyle = m ? 'rgba(247,241,230,.9)' : 'rgba(28,34,24,.75)';
+            g.strokeStyle = flat() ? '#ffa646' : m ? 'rgba(247,241,230,.9)' : 'rgba(28,34,24,.75)';
             g.lineWidth = 1.6;
             g.beginPath();
-            g.roundRect(view.off * bw + 1.5, 0.8, view.n * bw - 3, h - 1.6, 8);
+            g.roundRect(view.off * bw + 1.5, 0.8, Math.max(5, view.n * bw - 3), h - 1.6, Math.min(flat() ? 3 : 8, (view.n * bw) / 3));
             g.fill();
             g.stroke();
           }
@@ -3939,8 +4577,8 @@
             g.fillStyle = PARTS[n.p].c[m][0];
             g.globalAlpha = audible(PARTS[n.p].id) ? 0.95 : 0.3;
             const b = Math.floor(n.t / BT()),
-              bx = b * bw + 2,
-              s = (bw - x0 - 7) / bw;
+              bx = b * bw + (L.per > 1 ? 0 : 2),
+              s = (bw - x0 - (L.per > 1 ? 0 : 7)) / bw;
             g.fillRect(
               bx + x0 + (n.t / BT() - b) * bw * s,
               4 + (1 - n.s / 24) * (h - 10),
@@ -3962,7 +4600,7 @@
           if (!raf) raf = requestAnimationFrame(frame);
         };
         function spark(x, y, c, n) {
-          if (calm.matches || flecks.length > 140) return;
+          if (calm.matches || flat() || flecks.length > 140) return;
           for (let i = 0; i < n; i++) {
             const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.1,
               v = 40 + Math.random() * 95;
@@ -3985,15 +4623,17 @@
           let more = false;
           const w = where(),
             T = total(),
-            cur = w < 0 ? -1 : w % T;
+            cur = w < 0 ? -1 : inTune(w);
           if (P.on && cur >= 0) {
             more = true;
-            const look = (cur + 0.14 / spt()) % T,
+            const look = inTune(w + 0.14 / spt()),
               bar = Math.floor((P.on && act ? cur : look) / BT());
             if (view.free && bar >= view.to && bar < view.to + view.n) view.free = false;
             if (!act && !view.free && (bar < view.to || bar >= view.to + view.n)) goto(Math.floor(bar / view.n) * view.n, true);
             const from = seen < 0 ? (P.first ?? 0) - 1 : seen,
-              hit = t => (from <= cur ? t > from && t <= cur : t > from || t <= cur);
+              z0 = loop ? loop.a * BT() : 0,
+              z1 = loop ? loop.b * BT() : T,
+              hit = t => (from <= cur ? t > from && t <= cur : (t > from && t < z1) || (t >= z0 && t <= cur));
             if (cur !== seen) {
               for (const n of order)
                 if (hit(n.t) && audible(PARTS[n.p].id)) {
@@ -4017,6 +4657,15 @@
             dirty = true;
           }
           if (intro) dirty = true;
+          for (const k of jam.down.values())
+            if (k.n) {
+              more = true;
+              const l = heldFor(k);
+              if (l !== k.n.l) {
+                k.n.l = l;
+                dirty = true;
+              }
+            }
           if (dirty) {
             draw(intro ? Math.max(cur, 0) : Infinity);
             $('#chords div').style.transform = `translateX(${-view.off * L.bw}px)`;
@@ -4039,6 +4688,11 @@
             const x = X(cur);
             for (const n of order)
               if (n.t <= cur && n.t + n.l > cur && audible(PARTS[n.p].id) && x >= L.gx && x <= L.gx + L.gw) {
+                if (flat()) {
+                  putBlock(g, n, dab(n), true);
+                  g.globalAlpha = 1;
+                  continue;
+                }
                 const b = dab(n),
                   c = PARTS[n.p].c[m][1],
                   r = Math.max(12, L.rh * 0.95),
@@ -4049,7 +4703,7 @@
                 g.fillRect(x - r, b.y + b.h / 2 - r, r * 2, r * 2);
               }
             if (x >= L.gx - 1 && x <= L.gx + L.gw + 1) {
-              g.strokeStyle = m ? 'rgba(255,244,214,.92)' : 'rgba(28,34,24,.72)';
+              g.strokeStyle = flat() ? '#ffa646' : m ? 'rgba(255,244,214,.92)' : 'rgba(28,34,24,.72)';
               g.lineWidth = 1.8;
               g.beginPath();
               g.moveTo(x, L.gy);
@@ -4070,7 +4724,7 @@
             if (k <= 0) return false;
             more = true;
             if (f.n) {
-              if (!intro || f.n.t + f.n.l <= cur) {
+              if (!flat() && (!intro || f.n.t + f.n.l <= cur)) {
                 const b = dab(f.n),
                   s = sprite('n', f.n.p, b.w, b.h, seedOf(f.n), L.D, S.mix[PARTS[f.n.p].id].e),
                   z = 1 + 0.13 * k * k,
@@ -4106,6 +4760,21 @@
           });
           g.globalAlpha = 1;
           if (hover && (!act || hover.wipe)) ghost(g, hover);
+          if (act?.type === 'box' && act.moved) {
+            const x0 = L.gx + (act.t - view.off) * L.bw;
+            g.fillStyle = m ? 'rgba(252,208,92,.14)' : 'rgba(28,34,24,.1)';
+            g.strokeStyle = m ? '#fcd05c' : '#1c2218';
+            g.lineWidth = 1.5;
+            g.beginPath();
+            g.rect(x0, act.y, act.q.x - x0, act.q.y - act.y);
+            g.fill();
+            g.stroke();
+          }
+          // rows that are being played by hand
+          for (const k of jam.down.values()) {
+            g.fillStyle = PARTS[k.p].c[m][1] + '66';
+            g.fillRect(L.gx, rowY(rowAt(k.s)), L.gw, L.rh);
+          }
           if (cell && document.activeElement === board && board.matches(':focus-visible')) {
             const y = cell.r >= 0 ? rowY(cell.r) : L.dy + (-1 - cell.r) * L.lh,
               h = cell.r >= 0 ? L.rh : L.lh,
@@ -4118,6 +4787,7 @@
           if (act?.tip) bubble(g, act.tip);
           light(cur);
           pulse(cur);
+          if (flat()) clock(cur);
           if (more) frameSoon();
         }
         function ghost(g, h) {
@@ -4134,8 +4804,14 @@
             }
           } else if (!noteAt(h.step, h.row)) {
             const n = { p: brush, t: h.step * stepT(), l: stepT(), s: L.rows[h.row], v: size };
-            const b = dab(n),
-              s = sprite('n', brush, b.w, b.h, seedOf(n), L.D, S.mix[PARTS[brush].id].e);
+            const b = dab(n);
+            if (flat()) {
+              g.fillStyle = PARTS[brush].c[1][0] + '66';
+              g.fillRect(b.x, b.y, b.w, b.h);
+              g.globalAlpha = 1;
+              return;
+            }
+            const s = sprite('n', brush, b.w, b.h, seedOf(n), L.D, S.mix[PARTS[brush].id].e);
             g.drawImage(s.cv, b.x - s.pad, b.y - s.pad, s.w, s.h);
           }
           g.globalAlpha = 1;
@@ -4153,6 +4829,14 @@
           g.textAlign = 'center';
           g.textBaseline = 'middle';
           g.fillText(t.text, x + w / 2, y + 15.5);
+        }
+        // bar, beat and step, then minutes and seconds
+        function clock(cur) {
+          const t = cur < 0 ? Math.round(view.to) * BT() : cur,
+            sec = Math.floor(warp(t) * spt()),
+            x = `${String(Math.floor(t / BT()) + 1).padStart(3)}.${Math.floor((t % BT()) / TPB) + 1}.${Math.floor((t % TPB) / stepT()) + 1}  ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`,
+            e = $('#pos');
+          if (e.textContent !== x) e.textContent = x;
         }
         function light(cur) {
           let i = -1;
@@ -4201,7 +4885,8 @@
           const now = snap();
           if (before === now) return false;
           undoing.push(before);
-          if (undoing.length > 120) undoing.shift();
+          // a long tune is a long text, so fewer of them are kept
+          for (let i = undoing.length, sum = 0; i--; ) if ((sum += undoing[i].length) > 3e7 || undoing.length - i > 120) undoing.splice(0, i + 1);
           redoing = [];
           refresh();
           if (!quiet) keepTune();
@@ -4245,6 +4930,8 @@
           if (fingers.size === 2 && act) {
             if (act.before && act.type !== 'pan') {
               S = clean(JSON.parse(act.before));
+              chosen.clear();
+              actions();
               refresh();
             }
             const xs = [...fingers.values()].map(f => f.x);
@@ -4262,6 +4949,17 @@
             return;
           }
           if (q.zone === '') {
+            return;
+          }
+          if (selecting && e.button !== 2) {
+            const b = { x0: q.x - 3, y0: q.y - 3, x1: q.x + 3, y1: q.y + 3 },
+              under = boxed(b.x0, b.y0, b.x1, b.y1).at(-1);
+            if (under && !e.shiftKey) {
+              if (!chosen.has(under)) choose2([under]);
+              act = { type: 'shift', before, at: q, was: [...chosen].map(x => [x, { ...x }]), moved: false };
+              if (!isHit(under)) hear(under.p, under.s, under.v);
+            } else act = { type: 'box', t: (q.x - L.gx) / L.bw + view.off, y: q.y, q, was: e.shiftKey ? [...chosen] : [] };
+            frameSoon();
             return;
           }
           if (wiping || e.button === 2 || e.altKey) {
@@ -4414,6 +5112,42 @@
           }
           frameSoon();
         }
+        function shiftAt(q) {
+          const a = act,
+            ns = a.was.filter(([x]) => !isHit(x)),
+            u = stepT(),
+            len = x => x.l || 1,
+            lo = Math.max(...a.was.map(([, o]) => -o.t)),
+            hi = Math.min(...a.was.map(([, o]) => total() - o.t - len(o))),
+            dt = clamp((q.step - a.at.step) * u, Math.ceil(lo / u) * u, Math.floor(hi / u) * u),
+            row = s => Math.floor(rowAt(s)),
+            dr = ns.length && q.zone !== 'drum' && a.at.zone === 'grid' ? clamp(q.row - a.at.row, -Math.min(...ns.map(([, o]) => row(o.s))), L.R - 1 - Math.max(...ns.map(([, o]) => row(o.s)))) : a.dr || 0;
+          if (dt === a.dt && dr === a.dr) return;
+          if (!a.moved && !dt && !dr) return;
+          a.moved = true;
+          const up = dr !== a.dr;
+          a.dt = dt;
+          a.dr = dr;
+          for (const [x, o] of a.was) {
+            x.t = o.t + dt;
+            if (!isHit(x)) x.s = rowsUp(o.s, dr);
+          }
+          if (up && ns.length && !P.on) hear(ns[0][0].p, ns[0][0].s, ns[0][0].v);
+          stale();
+          sortNotes();
+          dirty = true;
+          frameSoon();
+        }
+        function boxAt(q) {
+          const a = act,
+            x0 = L.gx + (a.t - view.off) * L.bw;
+          a.q = q;
+          chosen.clear();
+          for (const x of [...a.was, ...boxed(Math.min(x0, q.x), Math.min(a.y, q.y), Math.max(x0, q.x), Math.max(a.y, q.y))]) chosen.add(x);
+          a.moved = true;
+          dirty = true;
+          frameSoon();
+        }
         function moveOn(e) {
           if (!isIn()) return;
           if (!act) {
@@ -4421,7 +5155,7 @@
               const q = locate(e),
                 b = q.zone && q.x <= L.gx + L.gw;
               hover =
-                !b || q.zone === 'side'
+                !b || q.zone === 'side' || selecting
                   ? null
                   : wiping
                     ? { wipe: 1, x: q.x, y: q.y }
@@ -4429,7 +5163,7 @@
                       ? { lane: q.lane, step: q.step }
                       : { row: q.row, step: q.step };
               const n = hover && q.zone === 'grid' && !wiping && noteAt(q.step, q.row);
-              board.style.cursor = q.zone === 'side' ? 'pointer' : n ? 'grab' : '';
+              board.style.cursor = q.zone === 'side' ? 'pointer' : selecting ? (boxed(q.x - 3, q.y - 3, q.x + 3, q.y + 3).length ? 'move' : '') : n ? 'grab' : '';
               frameSoon();
             }
             return;
@@ -4449,11 +5183,13 @@
             else if (act.type === 'drum') drumAt(q.step);
             else if (act.type === 'paint') paintAt(q);
             else if (act.type === 'hold') holdAt(q, e.shiftKey);
+            else if (act.type === 'shift') shiftAt(q);
+            else if (act.type === 'box') boxAt(q);
           }
           const q = locate(e);
           clearTimeout(edge);
           if (
-            (act.type === 'paint' || act.type === 'hold') &&
+            ['paint', 'hold', 'shift', 'box'].includes(act.type) &&
             S.bars > view.n &&
             ((q.x > L.gx + L.gw - 12 && view.to < S.bars - view.n) || (q.x < L.gx + 4 && view.to > 0))
           ) {
@@ -4481,6 +5217,8 @@
           act = null;
           if (e.type === 'pointercancel' && a.before) {
             S = clean(JSON.parse(a.before));
+            chosen.clear();
+            actions();
             refresh();
             return;
           }
@@ -4488,6 +5226,15 @@
             if (!a.moved) S.notes = S.notes.filter(n => n !== a.n);
             else S.notes = S.notes.filter(m => m === a.n || !(m.p === a.n.p && m.s === a.n.s && m.t < a.n.t + a.n.l && m.t + m.l > a.n.t));
           }
+          if (a.type === 'box') {
+            if (!a.moved) {
+              const hit = boxed(a.q.x - 3, a.q.y - 3, a.q.x + 3, a.q.y + 3).at(-1);
+              if (!a.was.length) chosen.clear();
+              if (hit) chosen.has(hit) ? chosen.delete(hit) : chosen.add(hit);
+            }
+            actions();
+          }
+          if (a.type === 'shift' && a.moved) settleDown();
           if (a.before) changed(a.before);
           if (a.type === 'wipe') {
             if (!wiping) hover = null;
@@ -4535,7 +5282,7 @@
         );
         board.addEventListener('keydown', e => {
           const k = e.key;
-          if (e.metaKey || e.ctrlKey) return;
+          if (e.metaKey || e.ctrlKey || selecting) return;
           if (!cell) cell = { t: Math.round(view.to) * L.sp, r: Math.floor(L.R / 2) };
           const u = stepT(),
             n = cell.r >= 0 ? noteAt(cell.t, cell.r) : null,
@@ -4607,21 +5354,30 @@
         /* ---------- bars and chords, as real buttons over the canvas ---------- */
         function strip() {
           const rail = $('#rail');
-          if (rail.children.length !== S.bars)
+          if (rail.dataset.of !== S.bars + '/' + L.per) {
+            rail.dataset.of = S.bars + '/' + L.per;
             rail.replaceChildren(
-              ...Array.from({ length: S.bars }, (_, b) =>
+              ...Array.from({ length: Math.ceil(S.bars / L.per) }, (_, i) =>
                 el('button', {
-                  'aria-label': `Bar ${b + 1}`,
+                  'aria-label': L.per > 1 ? `Bars ${i * L.per + 1} to ${Math.min(S.bars, (i + 1) * L.per)}` : `Bar ${i + 1}`,
+                  style: `flex-grow:${Math.min(L.per, S.bars - i * L.per)}`,
                   onclick: e => {
-                    const seen = b >= view.to && b < view.to + view.n;
-                    if (!seen) goto(Math.floor(b / view.n) * view.n);
-                    else barSheet(b, e.currentTarget);
+                    // a press lands on the bar under it; the keyboard takes the first of the group
+                    const r = $('#rail').getBoundingClientRect(),
+                      b = e.detail ? clamp(Math.floor(((e.clientX - r.left) / r.width) * S.bars), 0, S.bars - 1) : i * L.per,
+                      z = Math.min(S.bars, (i + 1) * L.per);
+                    if (b >= view.to && b < view.to + view.n) barSheet(b, b, e.currentTarget);
+                    else if (!e.detail && i * L.per < view.to + view.n && z > view.to) barSheet(view.to, view.to, e.currentTarget);
+                    else goto(Math.floor(b / view.n) * view.n);
                   }
                 })
               )
             );
-          [...rail.children].forEach((x, b) => {
-            x.textContent = S.bars > 8 && L.gw / S.bars < 34 && b % 4 ? '' : b + 1;
+          }
+          const wide = (L.gw / S.bars) * L.per,
+            every = wide >= 34 || S.bars <= 8 ? 1 : wide >= 17 && L.per === 1 ? 4 : 2;
+          [...rail.children].forEach((x, i) => {
+            x.textContent = i % every ? '' : i * L.per + 1;
             x.style.paddingLeft = S.bars > 8 ? '4px' : '';
           });
           railOn();
@@ -4648,12 +5404,422 @@
           lit = null;
         }
         function railOn() {
-          [...$('#rail').children].forEach((x, b) => {
-            const on = b >= view.to && b < view.to + view.n;
+          [...$('#rail').children].forEach((x, i) => {
+            const on = (i + 1) * L.per > view.to && i * L.per < view.to + view.n;
             x.classList.toggle('on', on && S.bars > view.n);
             on ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current');
           });
         }
+
+        /* ---------- selecting: a box around notes, then move, copy or change them together ---------- */
+        let onlyBrush = false,
+          clip = null; // notes that were copied, counted from the start of their first bar
+        const isHit = x => x.d != null,
+          many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
+        function setSelect(on) {
+          if (selecting === on) return;
+          selecting = on;
+          if (on) {
+            setWipe(false);
+            setJam(false);
+          } else chosen.clear();
+          $('#select').setAttribute('aria-pressed', String(on));
+          $('#palette').hidden = on;
+          $('#acts').hidden = !on;
+          hover = null;
+          actions();
+          layout();
+          if (on && !chosen.size) say('Drag a box around notes', 2600);
+        }
+        function choose2(list) {
+          setSelect(true);
+          chosen.clear();
+          list.forEach(x => chosen.add(x));
+          actions();
+          dirty = true;
+          frameSoon();
+        }
+        // Notes of one instrument cannot lie on each other: the ones just moved win.
+        function settleDown() {
+          const by = new Map(),
+            key = n => n.p * 100 + n.s;
+          for (const n of chosen) if (!isHit(n)) by.has(key(n)) ? by.get(key(n)).push(n) : by.set(key(n), [n]);
+          S.notes = S.notes.filter(n => chosen.has(n) || !by.get(key(n))?.some(m => m.t < n.t + n.l && m.t + m.l > n.t));
+          const at = new Set([...chosen].filter(isHit).map(h => h.d + ' ' + h.t));
+          S.hits = S.hits.filter(h => chosen.has(h) || !at.has(h.d + ' ' + h.t));
+        }
+        // Up or down the rows of the scale. A note between the rows keeps its distance from the one below.
+        function rowsUp(s, by) {
+          const R = L.rows;
+          let i = R.length - 1;
+          while (i > 0 && R[i] > s) i--;
+          return clamp(R[clamp(i + by, 0, R.length - 1)] + s - R[i], 0, 24);
+        }
+        const act2 = fn => {
+          if (!chosen.size) return;
+          edit(() => {
+            fn([...chosen].filter(n => !isHit(n)));
+            settleDown();
+          });
+          actions();
+        };
+        function transpose(by, octave) {
+          act2(ns => {
+            if (octave ? ns.some(n => n.s + 12 * by < 0 || n.s + 12 * by > 24) : ns.some(n => (by < 0 ? n.s <= 0 : n.s >= 24))) {
+              say(by > 0 ? 'That is as high as they go' : 'That is as low as they go', 1600);
+              return;
+            }
+            ns.forEach(n => (n.s = octave ? n.s + 12 * by : rowsUp(n.s, by)));
+          });
+          const n = [...chosen].find(n => !isHit(n));
+          if (n && !P.on) hear(n.p, n.s, n.v);
+        }
+        function nudge(by) {
+          const u = stepT() * by,
+            all = [...chosen];
+          if (all.some(x => x.t + u < 0 || x.t + u + (x.l || 1) > total())) return;
+          act2(() => all.forEach(x => (x.t += u)));
+        }
+        const louder = by => act2(() => chosen.forEach(x => (x.v = clamp(x.v + by, 0, 2))));
+        // A second voice two rows above, which is a third in most scales.
+        function harmony() {
+          const was = S.notes.length;
+          act2(ns => {
+            const add = ns.filter(n => rowsUp(n.s, 2) !== n.s).map(n => ({ ...n, s: rowsUp(n.s, 2), v: Math.max(0, n.v - 1) }));
+            S.notes.push(...add.filter(a => !S.notes.some(n => n.p === a.p && n.s === a.s && n.t < a.t + a.l && n.t + n.l > a.t)));
+          });
+          say(S.notes.length > was ? 'A second voice, two rows above' : 'There is no room above for a second voice', 1800);
+        }
+        const reach = list => {
+          let a = Infinity,
+            z = 0;
+          for (const x of list) {
+            a = Math.min(a, x.t);
+            z = Math.max(z, x.t + (x.l || 1));
+          }
+          return [Math.floor(a / BT()), Math.ceil(z / BT())];
+        };
+        // Lays copies down with their first bar at `bar`, and makes the tune longer when they need room.
+        function lay(list, bar) {
+          const B = BT(),
+            end = Math.max(...list.map(x => x.t + (x.l || 1))) + bar * B,
+            need = Math.ceil(end / B);
+          if (need > MOST) {
+            say(`A tune can have ${MOST} bars, so there is no room for that`, 3000);
+            return;
+          }
+          steady(() =>
+            edit(() => {
+              while (S.bars < need) {
+                S.bars++;
+                S.ch.push(null, null);
+              }
+              const add = list.map(x => ({ ...x, t: x.t + bar * B }));
+              chosen.clear();
+              add.forEach(x => chosen.add(x));
+              S.notes.push(...add.filter(x => !isHit(x)));
+              S.hits.push(...add.filter(isHit));
+              settleDown();
+            })
+          );
+          const keep = [...chosen];
+          whole();
+          choose2(keep);
+          if (bar < view.to || bar >= view.to + view.n) goto(bar);
+        }
+        const lift = () => {
+          const [a] = reach(chosen);
+          return [...chosen].map(x => ({ ...x, t: x.t - a * BT() }));
+        };
+        function duplicate() {
+          if (chosen.size) lay(lift(), reach(chosen)[1]);
+        }
+        function copy2() {
+          if (!chosen.size) return;
+          clip = lift();
+          say(`Copied ${many(chosen.size, 'note')}. Paste puts them in the first bar on screen.`, 3000);
+          actions();
+        }
+        const paste = () => clip && lay(clip, Math.round(view.to));
+        function remove2() {
+          if (!chosen.size) return;
+          const n = chosen.size;
+          edit(() => {
+            S.notes = S.notes.filter(x => !chosen.has(x));
+            S.hits = S.hits.filter(x => !chosen.has(x));
+          });
+          chosen.clear();
+          actions();
+          say(`Removed ${many(n, 'note')}`, 1600);
+        }
+        function boxed(x0, y0, x1, y1) {
+          const hitBox = b => b.x < x1 && b.x + b.w > x0 && b.y < y1 && b.y + b.h > y0;
+          return [
+            ...S.notes.filter(n => (onlyBrush ? n.p === brush : audible(PARTS[n.p].id)) && hitBox(dab(n))),
+            ...(onlyBrush || !audible('drums') ? [] : S.hits.filter(h => hitBox(pip(h))))
+          ];
+        }
+        function actions() {
+          if (!selecting) return;
+          const n = chosen.size,
+            notes = [...chosen].filter(x => !isHit(x)),
+            b = (icon, t, title, fn, off) => el('button', { class: 'tl', title, disabled: off, onclick: fn }, ic(icon), t),
+            ps = new Set(notes.map(x => x.p));
+          $('#acts').replaceChildren(
+            el('output', {}, n ? many(n, 'note') : 'Nothing selected'),
+            b('up', 'Up', 'Up a row. With Shift, an octave.', e => transpose(1, e.shiftKey), !notes.length),
+            b('down', 'Down', 'Down a row. With Shift, an octave.', e => transpose(-1, e.shiftKey), !notes.length),
+            b('minus', 'Softer', 'Softer', () => louder(-1), !n),
+            b('plus', 'Louder', 'Louder', () => louder(1), !n),
+            b('note', 'Harmony', 'Adds a second voice, two rows above', harmony, !notes.length),
+            b('code', 'Repeat', 'Copies them right after themselves (Ctrl or Cmd D)', duplicate, !n),
+            b('box', 'Copy', 'Copy (Ctrl or Cmd C)', copy2, !n),
+            b('open', 'Paste', 'Puts what you copied in the first bar on screen (Ctrl or Cmd V)', paste, !clip),
+            b('bin', 'Delete', 'Delete', remove2, !n),
+            notes.length
+              ? pick('acts-p', 'Instrument for these notes', [...(ps.size > 1 ? [['', 'Several']] : []), ...PARTS.map((p, i) => [i, p.name])], ps.size > 1 ? '' : [...ps][0], v => {
+                  if (v === '') return;
+                  load(sound(PARTS[+v].id)).catch(() => {});
+                  act2(ns => ns.forEach(n => (n.p = +v)));
+                })
+              : el(
+                  'button',
+                  {
+                    class: 'chip',
+                    style: 'flex:none',
+                    'aria-pressed': String(onlyBrush),
+                    onclick: () => {
+                      onlyBrush = !onlyBrush;
+                      actions();
+                    }
+                  },
+                  `Only ${PARTS[brush].name.toLowerCase()}`
+                )
+          );
+        }
+
+        /* ---------- playing live: the computer's keys or a MIDI keyboard, and recording what they play ---------- */
+        const jam = { on: false, rec: false, click: false, down: new Map(), fresh: new Set(), midi: null, before: null },
+          LOW = 'KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Semicolon Quote'.split(' '),
+          HIGH = 'KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO KeyP BracketLeft BracketRight'.split(' '),
+          KEYCAP = { Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']' },
+          // the key that plays a row: the middle letters from the lowest note, the top letters an octave above
+          keyFor = i => {
+            const c = i < st().length ? LOW[i] : HIGH[i - st().length] || LOW[i];
+            return c ? KEYCAP[c] || c.slice(3) : '';
+          };
+        function tick(t, first) {
+          const o = ctx.createOscillator(),
+            g = ctx.createGain();
+          t = Math.max(t, ctx.currentTime);
+          o.frequency.value = first ? 1660 : 1180;
+          g.gain.setValueAtTime(first ? 0.22 : 0.13, t);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + 0.05);
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.start(t);
+          o.stop(t + 0.06);
+          keep(G, o, g, t + 0.06);
+        }
+        function setJam(on) {
+          if (jam.on === on) return;
+          jam.on = on;
+          if (on) {
+            setSelect(false);
+            setWipe(false);
+            jam.click = true;
+            closeSheet();
+            wake();
+            findKeyboard();
+          } else {
+            endTake();
+            [...jam.down.keys()].forEach(noteOff);
+            jam.click = false;
+          }
+          $('#keys2').setAttribute('aria-pressed', String(on));
+          $('#tools').hidden = on;
+          $('#jam').hidden = !on;
+          jamBar();
+          layout();
+          if (on) board.focus({ preventScroll: true });
+        }
+        function jamBar() {
+          if (!jam.on) return;
+          const had = [...$('#jam').children].indexOf(document.activeElement);
+          $('#jam').replaceChildren(
+            el(
+              'button',
+              { class: 'tl rec', 'aria-pressed': String(jam.rec), title: 'Records what you play into the tune (R)', onclick: () => (jam.rec ? endTake() : beginTake()) },
+              ic('rec'),
+              jam.rec ? 'Stop' : 'Record'
+            ),
+            el(
+              'button',
+              {
+                class: 'tl',
+                'aria-pressed': String(jam.click),
+                title: 'A click on every beat',
+                onclick: () => {
+                  jam.click = !jam.click;
+                  jamBar();
+                }
+              },
+              ic('click'),
+              'Click'
+            ),
+            el(
+              'p',
+              {},
+              jam.midi ? `Playing from ${jam.midi}, or the letters beside the rows.` : 'The letters beside the rows play them.',
+              ' 1 to 4 are the drums.'
+            ),
+            el('button', { class: 'tl', onclick: () => setJam(false) }, ic('x'), 'Done')
+          );
+          if (had >= 0) $('#jam').children[had]?.focus({ preventScroll: true });
+        }
+        async function beginTake() {
+          if (P.on || waiting) stop();
+          intro = false;
+          const from = loop ? loop.a * BT() : Math.round(view.to) * BT();
+          jam.rec = true;
+          jam.before = snap();
+          jamBar();
+          view.free = false;
+          say(`${many(S.beats, 'beat')}, then play`, 2400);
+          if (!(await play(from, S.beats))) {
+            jam.rec = false;
+            jamBar();
+          }
+        }
+        function endTake() {
+          if (!jam.rec) return;
+          [...jam.down.keys()].forEach(noteOff);
+          jam.rec = false;
+          const b = jam.before;
+          jam.before = null;
+          if (P.on) stop();
+          jam.fresh.clear();
+          stale();
+          jamBar();
+          if (changed(b)) say('Recorded. Undo takes it off again.', 2600);
+        }
+        // the step nearest to the moment a key went down, or null before the count is over
+        function nowStep() {
+          const w = where(),
+            u = stepT();
+          if (w >= 0) {
+            const t = Math.round(inTune(w) / u) * u,
+              end = loop ? loop.b * BT() : total();
+            return t >= end ? (loop ? loop.a * BT() : 0) : t;
+          }
+          return P.on && (P.a - ctx.currentTime) / spt() < u * 0.6 ? P.k : null;
+        }
+        function noteOn(id, s, v = size) {
+          if (jam.down.has(id)) return;
+          const p = brush,
+            part = PARTS[p],
+            snd = sound(part.id);
+          wake();
+          if (!ready(snd)) load(snd).catch(() => {});
+          const k = { p, s, at: ctx?.currentTime ?? 0 };
+          if (ctx?.state === 'running') k.v = voice(G, part.id, snd, tonic() + s + (part.shift || 0) + 12 * S.mix[part.id].o, ctx.currentTime, 12, LOUD[v]);
+          jam.down.set(id, k);
+          const t = jam.rec ? nowStep() : null;
+          if (t != null) {
+            k.n = { p, t, l: stepT(), s, v };
+            jam.fresh.add(k.n);
+            S.notes.push(k.n);
+            stale();
+            sortNotes();
+          }
+          dirty = true;
+          frameSoon();
+        }
+        const heldFor = k => clamp(Math.round((ctx.currentTime - k.at) / spt() / stepT()) * stepT(), stepT(), (loop ? loop.b * BT() : total()) - k.n.t);
+        function noteOff(id) {
+          const k = jam.down.get(id);
+          if (!k) return;
+          jam.down.delete(id);
+          if (k.v?.rel)
+            try {
+              const t = ctx.currentTime;
+              k.v.g.gain.cancelScheduledValues(t);
+              k.v.g.gain.setTargetAtTime(0, t, k.v.rel / 3.2);
+              k.v.src.stop(t + k.v.rel * 2);
+            } catch {}
+          if (k.n) {
+            const n = k.n;
+            n.l = heldFor(k);
+            S.notes = S.notes.filter(m => m === n || !(m.p === n.p && m.s === n.s && m.t < n.t + n.l && m.t + m.l > n.t));
+            setTimeout(() => jam.fresh.delete(n) && stale(), 400);
+            stale();
+            sortNotes();
+          }
+          dirty = true;
+          frameSoon();
+        }
+        function drumOn(d, v = size) {
+          hearDrum(d, v);
+          const t = jam.rec ? nowStep() : null;
+          flashes.push({ h: { d, t: t ?? view.to * BT(), v }, at: performance.now() });
+          if (t != null) {
+            const h = { d, t, v };
+            S.hits = S.hits.filter(x => x.d !== d || x.t !== t);
+            S.hits.push(h);
+            jam.fresh.add(h);
+            setTimeout(() => jam.fresh.delete(h) && stale(), 400);
+            stale();
+          }
+          dirty = true;
+          frameSoon();
+        }
+        // A MIDI keyboard, where the browser has a way to reach one. Notes off the canvas move by octaves, notes off the scale to the nearest row.
+        async function findKeyboard() {
+          if (!navigator.requestMIDIAccess || jam.asked) return;
+          jam.asked = true;
+          try {
+            const m = await navigator.requestMIDIAccess(),
+              hook = () => {
+                const all = [...m.inputs.values()].filter(i => i.state !== 'disconnected');
+                all.forEach(i => (i.onmidimessage = fromKeyboard));
+                jam.midi = all[0]?.name || null;
+                jamBar();
+              };
+            m.onstatechange = hook;
+            hook();
+          } catch {}
+        }
+        function fromKeyboard(e) {
+          const [a, m, v = 0] = e.data,
+            kind = a >> 4,
+            id = 'midi ' + m;
+          if (kind === 8 || (kind === 9 && !v)) noteOff(id);
+          else if (kind === 9 && jam.on && isIn()) {
+            let s = m - tonic() - (PARTS[brush].shift || 0) - 12 * S.mix[PARTS[brush].id].o;
+            while (s < 0) s += 12;
+            while (s > 24) s -= 12;
+            s = L.rows.reduce((a, b) => (Math.abs(b - s) < Math.abs(a - s) ? b : a));
+            noteOn(id, s, v < 50 ? 0 : v < 95 ? 1 : 2);
+          }
+        }
+        function jamKey(e) {
+          if (!jam.on || e.metaKey || e.ctrlKey || e.altKey) return false;
+          const n = st().length,
+            i = LOW.indexOf(e.code),
+            j = HIGH.indexOf(e.code),
+            r = i >= 0 ? i : j >= 0 ? j + n : -1;
+          if (r >= 0) {
+            if (!e.repeat && L.rows[r] != null) noteOn(e.code, L.rows[r]);
+            return true;
+          }
+          if (/^Digit[1-4]$/.test(e.code)) {
+            if (!e.repeat) drumOn(+e.code[5] - 1);
+            return true;
+          }
+          return false;
+        }
+        addEventListener('keyup', e => noteOff(e.code));
+        addEventListener('blur', () => [...jam.down.keys()].forEach(noteOff));
 
         /* ---------- panels ---------- */
         let panel = null;
@@ -4851,6 +6017,7 @@
                     S.bpm,
                     v => {
                       live(() => steady(() => (S.bpm = v)));
+                      if (G) mixdown(G, ctx.currentTime);
                       bpm.textContent = v + ' bpm';
                       labels();
                     },
@@ -4904,7 +6071,16 @@
                         'Repeat all'
                       )
                     : null,
-                  stepper('bars', S.bars, 1, MOST, setBars)
+                  pick(
+                    'bars',
+                    'Bars',
+                    Array.from({ length: MOST }, (_, i) => [i + 1, i + 1]),
+                    S.bars,
+                    v => {
+                      setBars(+v);
+                      u();
+                    }
+                  )
                 )
               ),
               row('Beats in a bar', stepper('beats', S.beats, 2, 7, setBeats)),
@@ -4996,7 +6172,7 @@
             })
           );
           whole();
-          if (lost) say('The last bar had notes in it. Undo brings them back.', 3600);
+          if (lost) say('The bars taken off had notes in them. Undo brings them back.', 3600);
         }
         function setBeats(n) {
           const lost = S.notes.length + S.hits.length;
@@ -5035,6 +6211,20 @@
         }
 
         const blob = (i, w, h, lit, pal = PAL) => {
+          if (flat()) {
+            const c = el('canvas', { width: w * 2, height: h * 2, 'aria-hidden': 'true' }),
+              g = c.getContext('2d'),
+              [r, b, l] = pal[1][i];
+            g.scale(2, 2);
+            g.fillStyle = `rgb(${lit ? b : r})`;
+            if (h > 30) g.fillRect(0, 0, w, h);
+            else {
+              g.beginPath();
+              g.roundRect(8, 3, w - 16, h - 6, 3);
+              g.fill();
+            }
+            return c;
+          }
           const D = Math.min(3, devicePixelRatio || 1),
             o = lit ? 7 : 5,
             k = `dab ${i} ${w} ${lit} ${pal === PAL} ${dusk()} ${D}`,
@@ -5081,6 +6271,7 @@
             .finally(() => clearTimeout(slow));
         }
         let allParts = false;
+        const shaped = new Set(); // parts whose echo, tone and place are open in the mixer
         function mixSheet(o) {
           const u = () => mixSheet({ stay: 1 }),
             playing = new Set(S.notes.map(n => n.p)),
@@ -5250,7 +6441,63 @@
                       )
                     : null
                 );
-              return el('div', {}, line, sub);
+              if (b === 'chords' || b === 'drums' || i === brush) {
+                const on = shaped.has(b),
+                  pc = v => Math.round(v * 100),
+                  side = v => (Math.abs(v) < 0.02 ? 'Middle' : `${Math.abs(pc(v))}% ${v < 0 ? 'left' : 'right'}`),
+                  knob = (k, label, lo, get, text) => {
+                    const out = el('output', {}, text(get()));
+                    return row(
+                      label,
+                      el(
+                        'span',
+                        { class: 'wide' },
+                        slider(
+                          k + '-' + b,
+                          `${name}, ${label.toLowerCase()}`,
+                          lo,
+                          100,
+                          pc(get()),
+                          v => {
+                            live(() => (m[k] = v / 100));
+                            out.textContent = text(m[k]);
+                            remix();
+                          },
+                          settle
+                        )
+                      ),
+                      out
+                    );
+                  };
+                sub.append(
+                  el(
+                    'button',
+                    {
+                      class: 'chip',
+                      id: 'fx-' + b,
+                      'aria-expanded': String(on),
+                      onclick: () => {
+                        on ? shaped.delete(b) : shaped.add(b);
+                        u();
+                      }
+                    },
+                    ic(on ? 'minus' : 'plus'),
+                    'Echo, tone and place'
+                  )
+                );
+                if (on)
+                  sub = [
+                    sub,
+                    el(
+                      'div',
+                      { class: 'fx' },
+                      knob('d', 'Echo', 0, () => m.d, v => pc(v) + '%'),
+                      knob('f', 'Tone', 0, () => m.f, v => (v > 0.99 ? 'Open' : pc(v) + '%')),
+                      knob('p', 'Place', -100, () => m.p, side)
+                    )
+                  ];
+              }
+              return el('div', {}, line, ...[sub].flat().filter(Boolean));
             });
           openSheet(
             'mix',
@@ -5395,13 +6642,14 @@
             { light: 1, label: `Chord for bar ${b + 1}`, ...o }
           );
         }
-        function barSheet(b, at) {
+        function barSheet(a, z, where, o = {}) {
           const B = BT(),
-            has =
-              S.notes.some(n => n.t < (b + 1) * B && n.t + n.l > b * B) ||
-              S.hits.some(h => h.t >= b * B && h.t < (b + 1) * B) ||
-              S.ch[b * 2] != null ||
-              S.ch[b * 2 + 1] != null,
+            n = z - a + 1,
+            t0 = a * B,
+            t1 = (z + 1) * B,
+            inside = x => x.t >= t0 && x.t < t1,
+            has = S.notes.some(x => x.t < t1 && x.t + x.l > t0) || S.hits.some(inside) || S.ch.slice(a * 2, z * 2 + 2).some(c => c != null),
+            looped = loop && loop.a === a && loop.b === z + 1,
             item = (t, icon, fn, off) =>
               el(
                 'button',
@@ -5416,97 +6664,103 @@
                 },
                 ic(icon),
                 el('span', {}, t)
+              ),
+            all = Array.from({ length: S.bars }, (_, i) => [i, i + 1]),
+            it = n > 1 ? 'them' : 'it',
+            shift = (from, by) => {
+              for (const x of [...S.notes, ...S.hits]) if (x.t >= from) x.t += by;
+            },
+            see = b => goto(b >= view.to && b + Math.min(n, view.n) <= view.to + view.n ? view.to : b),
+            // puts a copy of these bars, or empty ones, in front of bar `to`
+            insert = (to, copy) => {
+              steady(() =>
+                edit(() => {
+                  const ns = copy ? S.notes.filter(inside).map(x => ({ ...x, t: x.t - t0 + to * B, l: Math.min(x.l, t1 - x.t) })) : [],
+                    hs = copy ? S.hits.filter(inside).map(x => ({ ...x, t: x.t - t0 + to * B })) : [],
+                    c = copy ? S.ch.slice(a * 2, z * 2 + 2) : Array(n * 2).fill(null);
+                  shift(to * B, n * B);
+                  S.bars += n;
+                  S.notes.push(...ns);
+                  S.hits.push(...hs);
+                  S.ch.splice(to * 2, 0, ...c);
+                })
               );
-          const shift = (from, by) => {
-            S.notes.forEach(n => {
-              if (n.t >= from) n.t += by;
-            });
-            S.hits.forEach(h => {
-              if (h.t >= from) h.t += by;
-            });
-          };
+              whole();
+              see(to);
+            };
           openSheet(
-            'bar' + b,
-            `Bar ${b + 1}`,
-            el(
-              'div',
-              { class: 'list' },
-              item('Play from here', 'play', () => {
-                stop();
-                view.free = false;
-                play(b * B);
-              }),
-              item(
-                'Copy it into a new bar after this',
-                'code',
-                () => {
-                  steady(() =>
+            'bar',
+            n > 1 ? `Bars ${a + 1} to ${z + 1}` : `Bar ${a + 1}`,
+            [
+              S.bars > 1
+                ? row(
+                    'From',
+                    el(
+                      'span',
+                      { class: 'stp' },
+                      pick('bar-a', 'First bar', all, a, v => barSheet(+v, Math.max(+v, z), where, { stay: 1 })),
+                      'to',
+                      pick('bar-z', 'Last bar', all, z, v => barSheet(Math.min(a, +v), +v, where, { stay: 1 }))
+                    )
+                  )
+                : null,
+              el(
+                'div',
+                { class: 'list' },
+                item('Play from here', 'play', () => {
+                  stop();
+                  view.free = false;
+                  if (loop && (a < loop.a || a >= loop.b)) setLoop();
+                  play(t0);
+                }),
+                item(looped ? 'Stop looping' : `Loop ${it}`, 'loop', () => {
+                  if (looped) {
+                    setLoop();
+                    return;
+                  }
+                  setLoop(a, z + 1);
+                  if (!P.on) play();
+                }),
+                item('Select the notes', 'select', () => choose2([...S.notes, ...S.hits].filter(inside)), !has),
+                item(`Copy ${it} in after ${n > 1 ? 'these' : 'this'}`, 'code', () => insert(z + 1, true), S.bars + n > MOST),
+                z < S.bars - 1 ? item(`Copy ${it} to the end`, 'code', () => insert(S.bars, true), S.bars + n > MOST) : null,
+                item(`Add ${n > 1 ? n + ' empty bars' : 'an empty bar'} after`, 'plus', () => insert(z + 1), S.bars + n > MOST),
+                item(
+                  `Clear ${it}`,
+                  'wipe',
+                  () =>
                     edit(() => {
-                      const ns = S.notes.filter(n => n.t >= b * B && n.t < (b + 1) * B).map(n => ({ ...n, l: Math.min(n.l, (b + 1) * B - n.t) })),
-                        hs = S.hits.filter(h => h.t >= b * B && h.t < (b + 1) * B).map(h => ({ ...h })),
-                        c = S.ch.slice(b * 2, b * 2 + 2);
-                      shift((b + 1) * B, B);
-                      S.bars++;
-                      S.notes.push(...ns.map(n => ({ ...n, t: n.t + B })));
-                      S.hits.push(...hs.map(h => ({ ...h, t: h.t + B })));
-                      S.ch.splice(b * 2 + 2, 0, ...c);
-                    })
-                  );
-                  whole();
-                  goto(Math.min(b + 1, S.bars - view.n) < view.to ? b : Math.max(view.to, b + 2 - view.n));
-                },
-                S.bars >= MOST
-              ),
-              item(
-                'Add an empty bar after',
-                'plus',
-                () => {
-                  steady(() =>
-                    edit(() => {
-                      shift((b + 1) * B, B);
-                      S.bars++;
-                      S.ch.splice(b * 2 + 2, 0, null, null);
-                    })
-                  );
-                  whole();
-                  goto(Math.max(view.to, b + 2 - view.n));
-                },
-                S.bars >= MOST
-              ),
-              item(
-                'Clear it',
-                'wipe',
-                () =>
-                  edit(() => {
-                    S.notes = S.notes.filter(n => n.t < b * B || n.t >= (b + 1) * B);
-                    S.hits = S.hits.filter(h => h.t < b * B || h.t >= (b + 1) * B);
-                    S.ch[b * 2] = S.ch[b * 2 + 1] = null;
-                  }) && strip(),
-                !has
-              ),
-              item(
-                'Remove the bar',
-                'bin',
-                () => {
-                  steady(() =>
-                    edit(() => {
-                      S.notes = S.notes.filter(n => n.t < b * B || n.t >= (b + 1) * B);
-                      S.hits = S.hits.filter(h => h.t < b * B || h.t >= (b + 1) * B);
-                      S.notes.forEach(n => {
-                        if (n.t < b * B) n.l = Math.min(n.l, b * B - n.t);
-                      });
-                      shift((b + 1) * B, -B);
-                      S.bars--;
-                      S.ch.splice(b * 2, 2);
-                    })
-                  );
-                  whole();
-                },
-                S.bars < 2
+                      S.notes = S.notes.filter(x => !inside(x));
+                      S.hits = S.hits.filter(x => !inside(x));
+                      S.ch.fill(null, a * 2, z * 2 + 2);
+                    }) && strip(),
+                  !has
+                ),
+                item(
+                  n > 1 ? `Remove the ${n} bars` : 'Remove the bar',
+                  'bin',
+                  () => {
+                    steady(() =>
+                      edit(() => {
+                        S.notes = S.notes.filter(x => !inside(x));
+                        S.hits = S.hits.filter(x => !inside(x));
+                        S.notes.forEach(x => {
+                          if (x.t < t0) x.l = Math.min(x.l, t0 - x.t);
+                        });
+                        shift(t1, -n * B);
+                        S.bars -= n;
+                        S.ch.splice(a * 2, n * 2);
+                        if (loop && loop.b > S.bars) loop = null;
+                      })
+                    );
+                    whole();
+                  },
+                  S.bars <= n
+                )
               )
-            ),
-            at,
-            { light: 1, down: 1 }
+            ],
+            where,
+            { light: 1, down: 1, ...o }
           );
         }
 
@@ -6771,7 +8025,6 @@
           const x = brought,
             r = x.o,
             sound = x.kind === 'sound',
-            many = (n, one, more) => `${n} ${n === 1 ? one : more}`,
             notes = [];
           if (sound) notes.push('Notes, beat and drums were worked out by ear, so expect some wrong or missing ones. One clear instrument comes out best.');
           if (r.moved) notes.push(`${many(r.moved, 'note was', 'notes were')} moved an octave to fit the two octaves of the canvas.`);
@@ -7201,6 +8454,19 @@
                 })
             ));
         async function picture() {
+          const plain = flat();
+          framing = true; // a saved picture is always the painting
+          sprites = new Map();
+          try {
+            return await paintPicture();
+          } finally {
+            framing = false;
+            if (plain) sprites = new Map();
+            dirty = true;
+            frameSoon();
+          }
+        }
+        async function paintPicture() {
           const m = dusk(),
             nm = m ? 'dusk' : 'day',
             [sky, tr, fd] = await Promise.all([photo(nm + '-sky'), photo(nm + '-trees'), photo(nm + '-field')]);
@@ -7260,10 +8526,7 @@
           U64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
           pipe = async (u, s) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(s)).arrayBuffer());
         async function toCode(s = S) {
-          const { notes, hits, ...r } = s,
-            u = new TextEncoder().encode(
-              JSON.stringify({ ...r, N: notes.flatMap(n => [n.p, n.t, n.l, n.s, n.v]), H: hits.flatMap(h => [h.d, h.t, h.v]) })
-            );
+          const u = new TextEncoder().encode(JSON.stringify(pack(s)));
           try {
             return 'plein-air:z' + B64(await pipe(u, new CompressionStream('deflate-raw')));
           } catch {
@@ -7276,11 +8539,7 @@
           let u = U64(m[2]);
           if (m[1] === 'z') u = await pipe(u, new DecompressionStream('deflate-raw'));
           if (u.length > 4e6) throw Error('too long');
-          const o = JSON.parse(new TextDecoder().decode(u)),
-            cut = (a, n) => Array.from({ length: Math.floor((a || []).length / n) }, (_, i) => a.slice(i * n, i * n + n));
-          o.notes = cut(o.N, 5).map(([p, t, l, s, v]) => ({ p, t, l, s, v }));
-          o.hits = cut(o.H, 3).map(([d, t, v]) => ({ d, t, v }));
-          return clean(o);
+          return clean(unpack(JSON.parse(new TextDecoder().decode(u))));
         }
         let busy = false;
         function exportSheet(o) {
@@ -7412,9 +8671,22 @@
           saveT = 0,
           pushT = 0,
           want = new Set();
+        const pack = ({ notes, hits, ...r }) => ({ ...r, N: notes.flatMap(n => [n.p, n.t, n.l, n.s, n.v]), H: hits.flatMap(h => [h.d, h.t, h.v]) }),
+          unpack = o => {
+            if (!o?.N) return o;
+            const cut = (a, n) => Array.from({ length: Math.floor((a || []).length / n) }, (_, i) => a.slice(i * n, i * n + n));
+            o.notes = cut(o.N, 5).map(([p, t, l, s, v]) => ({ p, t, l, s, v }));
+            o.hits = cut(o.H, 3).map(([d, t, v]) => ({ d, t, v }));
+            return o;
+          };
         function stash() {
           try {
-            localStorage.setItem(KEY, JSON.stringify(store));
+            const tunes = {};
+            for (const id in store.tunes) {
+              const t = store.tunes[id];
+              tunes[id] = t.s?.notes.length > 1200 ? { ...t, s: pack(t.s) } : t;
+            }
+            localStorage.setItem(KEY, JSON.stringify({ ...store, tunes }));
           } catch {}
         }
         function recall() {
@@ -7424,11 +8696,12 @@
               for (const id in o.tunes) {
                 const t = o.tunes[id];
                 try {
-                  store.tunes[id] = t.gone ? { id, t: +t.t || 0, gone: 1 } : { id, t: +t.t || 0, s: clean(t.s) };
+                  store.tunes[id] = t.gone ? { id, t: +t.t || 0, gone: 1 } : { id, t: +t.t || 0, s: clean(unpack(t.s)) };
                 } catch {}
               }
               store.cur = store.tunes[o.cur] && !store.tunes[o.cur].gone ? o.cur : null;
               store.sky = o.sky;
+              store.look = o.look;
             }
           } catch {}
         }
@@ -7531,6 +8804,7 @@
         }
         function begin2(s, go) {
           stop();
+          loop = null;
           intro = false;
           store.cur = null;
           S = clean(s);
@@ -7551,6 +8825,7 @@
           const t = store.tunes[id];
           if (!t || t.gone) return;
           stop();
+          loop = null;
           intro = false;
           store.cur = id;
           S = clean(t.s);
@@ -7598,8 +8873,9 @@
           [...$('#palette').children].forEach((b, i) => {
             const e = S.mix[PARTS[i].id].e;
             b.classList.toggle('off', !audible(PARTS[i].id));
-            if (+b.dataset.e === e) return;
-            b.dataset.e = e;
+            const look = e + (flat() ? 'flat' : '');
+            if (b.dataset.e === look) return;
+            b.dataset.e = look;
             b.firstChild.replaceWith(blob(i, 58, 38, e));
             b.setAttribute('aria-label', PARTS[i].name + (e ? ', electronic' : ''));
           });
@@ -7635,6 +8911,7 @@
           brush = i;
           show(i);
           setWipe(false);
+          setSelect(false);
           [...$('#palette').children].forEach((b, k) => {
             b.setAttribute('aria-checked', String(k === i));
             b.tabIndex = k === i ? 0 : -1;
@@ -7658,6 +8935,7 @@
         });
         function setWipe(on) {
           wiping = on;
+          if (on) setSelect(false);
           $('#wipe').setAttribute('aria-pressed', String(on));
           hover = null;
           frameSoon();
@@ -7682,6 +8960,8 @@
         const tool = (id, i, t) => $(id).append(ic(i), t);
         $('#play').append(ic('play'));
         tool('#wipe', 'wipe', 'Wipe');
+        tool('#select', 'select', 'Select');
+        tool('#keys2', 'keys', 'Keys');
         tool('#sketch', 'sketch', 'Sketch');
         tool('#mix', 'mix', 'Mix');
         $('#undo').append(ic('undo'));
@@ -7741,6 +9021,9 @@
           frameSoon();
         }
         function whole() {
+          if (loop && loop.b > S.bars) loop = null;
+          chosen.clear();
+          actions();
           sortNotes();
           stale();
           layout();
@@ -7752,13 +9035,15 @@
           if (P.on || waiting) stop();
           else {
             view.free = false;
-            play(0);
+            play();
           }
         };
         $('#wipe').onclick = () => {
           setWipe(!wiping);
           if (wiping) say('Drag over notes to wipe them off');
         };
+        $('#select').onclick = () => setSelect(!selecting);
+        $('#keys2').onclick = () => setJam(!jam.on);
         $('#sketch').onclick = sketch;
         $('#mix').onclick = () => mixSheet();
         $('#song').onclick = () => songSheet();
@@ -7785,12 +9070,56 @@
             swap(redoing, undoing);
             return;
           }
+          if (selecting && !e.altKey) {
+            const k = e.key.toLowerCase(),
+              cmd = e.metaKey || e.ctrlKey,
+              on = f === board || f === document.body || $('#acts').contains(f) || f.id === 'select',
+              go = {
+                ...(cmd ? { a: () => choose2(boxed(-1e9, -1e9, 1e9, 1e9)), c: copy2, x: () => (copy2(), remove2()), v: paste, d: duplicate } : {}),
+                ...(cmd || !on
+                  ? {}
+                  : {
+                      delete: remove2,
+                      backspace: remove2,
+                      escape: () => (chosen.size ? choose2([]) : setSelect(false)),
+                      ...(chosen.size && f !== $('#acts select')
+                        ? {
+                            arrowup: () => transpose(1, e.shiftKey),
+                            arrowdown: () => transpose(-1, e.shiftKey),
+                            arrowleft: () => nudge(-1),
+                            arrowright: () => nudge(1)
+                          }
+                        : {})
+                    })
+              }[k];
+            if (go) {
+              e.preventDefault();
+              go();
+              return;
+            }
+          }
+          if (jamKey(e)) {
+            e.preventDefault();
+            return;
+          }
+          if (e.key === 'Escape' && jam.on) {
+            setJam(false);
+            return;
+          }
           if (e.metaKey || e.ctrlKey || e.altKey) return;
           if (e.key === ' ' && (f === board || f === document.body || f.id === 'play')) {
             e.preventDefault();
             if (!e.repeat) $('#play').click();
           } else if (/^\d$/.test(e.key)) take2((+e.key + 9) % 10);
           else if (e.key === 'e') setWipe(!wiping);
+          else if (e.key === 's') setSelect(!selecting);
+          else if (e.key === 'k') setJam(!jam.on);
+          else if (e.key === 'v') $('#studio').click();
+          else if (e.key === 'l') {
+            const a = Math.round(view.to);
+            loop ? setLoop() : setLoop(a, Math.min(S.bars, a + view.n));
+            say(loop ? `Bars ${loop.a + 1} to ${loop.b} go round` : 'The whole tune plays', 1800);
+          }
           else if (e.key === '[' || e.key === ']') {
             size = clamp(size + (e.key === ']' ? 1 : -1), 0, 2);
             sizes();
@@ -7826,6 +9155,26 @@
         matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => {
           if (!store.sky) setSky(viewerSky());
         });
+        // The studio view is remembered, like day and dusk.
+        function setLook(look, mine) {
+          root.dataset.look = look;
+          $('#studio').setAttribute('aria-pressed', String(look === 'studio'));
+          if (mine) {
+            store.look = look;
+            stash();
+          }
+          if (!S) return;
+          sprites = new Map();
+          layout();
+          palette();
+          freshen();
+        }
+        $('#studio').append(ic('grid'));
+        $('#studio').onclick = () => {
+          const on = root.dataset.look !== 'studio';
+          setLook(on ? 'studio' : 'painting', true);
+          say(on ? 'Studio view. The same button brings the painting back.' : 'The painting is back.', 2400);
+        };
         $('#mode').onclick = () => setSky(dusk() ? 'day' : 'dusk', true);
         function dots() {
           const m = dusk(),
@@ -7887,6 +9236,7 @@
           if (isIn()) return;
           root.classList.add('in');
           layout();
+          palette();
           lettering(go && !calm.matches);
           setTimeout(() => {
             $('#mark').classList.remove('go');
@@ -7960,6 +9310,7 @@
           }
           S ??= make(TUNES[0]);
           setSky(store.sky || viewerSky());
+          setLook(store.look === 'studio' ? 'studio' : 'painting');
           sizes();
           if (back) root.classList.add('in');
           whole();
